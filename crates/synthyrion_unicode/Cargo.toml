@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# SPDX-License-Identifier: MIT OR Apache-2.0
+[package]
+name = "synthyrion_unicode"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+authors.workspace = true
+description = "SYNTHYRION OS — first-party Unicode canonical normalization (NFC/NFD), UAX #15, with tables derived from the Unicode Character Database (UCD facts, rule 6a) by src/bin/ucdgen.rs. Unicode 17.0.0. no_std + alloc, forbid(unsafe_code), zero third-party crates. Phase 1 of §25.59; NFKC/NFKD + Punycode + UTS-46 are Phases 2+."
+
+[features]
+default = []
+# Exposes the deliberately-broken normalizers used as the conformance positive control.
+# NEVER enable in a shipping configuration.
+sabotage = []
+
+[dependencies]
+# ZERO third-party crates (standing orders rule 6b). ZERO first-party deps too: this is a
+# leaf foundation crate — everything it needs is std-core + alloc + its own generated tables.
+
+[dev-dependencies]

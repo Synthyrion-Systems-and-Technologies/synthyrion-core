@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_ring"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the PURE CORE of the kernel's asynchronous submission/completion ring (ASYNC-RING, L5-PREFREEZE-1): the index arithmetic, the bound-and-mask rule, the read-once copy of a submission, the budget of 32 per ring_enter, the LINK chain stop and the completion-queue-full stop, over an abstract user-memory window and an abstract per-selector server. no_std, forbid(unsafe_code), no dependencies, no allocation, every loop counted."
+
+[dependencies]
+
+[features]
+# PROOF plants (never shipped): `tests/` must go RED on each. The default build has none.
+plant_ring_unmasked = []
+plant_ring_pending_unbounded = []
+plant_ring_budget_unenforced = []
+plant_ring_lost_completion = []
+plant_ring_cq_overwrite = []
+plant_ring_reread_tail = []
+plant_ring_link_ignored = []
+plant_ring_trusts_mirror = []
+plant_ring_ineligible_ok = []
+plant_ring_probe_skipped = []
+plant_ring_heavy_uncapped = []
+plant_ring_heavy_as_light = []

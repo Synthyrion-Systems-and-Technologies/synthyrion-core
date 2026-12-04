@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_sandbox"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — the merged sandbox crate (owner ruling K17 / #25 / FL-Q6, 2026-09-24: ALL FIVE former sandbox crates combined into this one). Modules: ext_sandbox (nested WebExtension capability model, formerly synthyrion_ext_sandbox), isolate (cgroups + namespaces, formerly synthyrion_isolate), confine (default-deny FS confinement, formerly synthyrion_confine), unisandbox (the one unified sandbox mechanism PoC, formerly synthyrion_unisandbox), plus the original session-sandbox composition below: every browser session gets its OWN box (address-space root + confined FS subtree + cgroup + permission subset), and a sensitive sub-session (banking/purchases) gets a SUB-sandbox with genuine memory isolation (a distinct synthyrion_vmm address space) and HDD isolation (a distinct confine subtree the parent cannot reach) plus an unshared mount namespace and RAM scrub on close. The four old crate names still exist in the workspace as thin re-export shims over these modules (SUPERSEDED, never deleted). Pure logic, no_std, no unsafe."
+
+[dependencies]
+synthyrion_vmm = { path = "../synthyrion_vmm" }
+synthyrion_vmm_host = { path = "../synthyrion_vmm_host" }
+# The place / dispose calls for a caller that holds a live box (`KernelPlace`): the kernel no longer depends on this crate, this crate depends on the kernel (B0-2).
+microkernel = { path = "../microkernel" , package = "synthyrion_microkernel"}
+synthyrion_caps = { path = "../synthyrion_caps" }
+
+[dev-dependencies]
+# KERNEL-firmware-OBJMEM-1: the host emulation of object memory (`host-emu`) is for HOST TESTS only; a machine image must not link it (1.8 MiB of heap), so it is a dev-dependency here.
+microkernel = { path = "../microkernel", features = ["host-emu"] , package = "synthyrion_microkernel"}
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_observe = { path = "../synthyrion_observe" }

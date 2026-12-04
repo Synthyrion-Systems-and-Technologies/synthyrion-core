@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_wcet"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — worst-case execution time as a SOUND OVER-APPROXIMATION, never a measurement dressed as a bound. Longest path over the SCC condensation, an explicit iteration bound per loop, and Unbounded wherever one is missing — because synthyrion_sched_rt admits task sets on WCET values that nothing has ever bounded. no_std, zero dependencies, safe Rust."
+
+[features]
+# PLANT (never shipped): a saturated (u64::MAX) result is reported as `Bound::Cycles(u64::MAX)` again; `arithmetic_saturates_upward_and_never_wraps` must then be RED.
+plant_wcet_saturated_is_bounded = []
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_drv_mouse"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — PS/2 mouse packet decoder (model): 3-byte packets -> relative motion + button state, with resync + overflow handling, plus a clamped screen Cursor. no_std, no unsafe. Companion to drv_kbd for the GUI input subsystem."
+
+[dependencies]
+
+# 3-tier collaborators: compose with the keyboard into one input stream, and drive the omnibox.
+[dev-dependencies]
+drv_kbd = { path = "../drv_kbd" , package = "synthyrion_drv_kbd"}
+synthyrion_omni = { path = "../synthyrion_omni" }
+# The tier-4 proof engine. P7 hands it the WHOLE 3-byte packet space (2^24) and P8 the whole
+# reachable delta range, so a refutation names the packet or the (box, delta) cell rather than
+# failing on whichever corner someone thought to list.
+synthyrion_verify = { path = "../synthyrion_verify" }
+
+[lib]
+name = "drv_mouse"

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_kmac"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — KMAC128/KMAC256 and cSHAKE (NIST SP 800-185), first-party over the existing synthyrion_crypto Keccak. THE PREREQUISITE FOR THE SHA-3 MIGRATION'S KEYED SITES: 39 of the estate's 438 hash sites are HMAC-SHA512, and before this crate they could not move at all, because the tree contained no KMAC, no cSHAKE and no HMAC-SHA3 — the migration target for a KEYED site simply did not exist. Implemented from the specification's own definitions (bytepad, left_encode, right_encode, encode_string) and verified against all ten published NIST sample vectors: 4 cSHAKE and 6 KMAC, PLUS 33 vectors from NIST's official ACVP KMAC-128/KMAC-256 answer key (tests/kat.rs) — the byte-aligned subset (incl. genuine MVT negative cases) of that bit-oriented suite this byte-slice API can exercise. no_std, forbid(unsafe_code), zero third-party crates, one first-party dependency."
+
+[dependencies]
+# The Keccak permutation, SHAKE, and the constant-time comparison. This crate adds NO Keccak of its
+# own — it drives `synthyrion_crypto::keccak::Xof` under the cSHAKE domain byte, which is the only thing SP
+# 800-185 changes below the message layer. (The estate holds THREE Keccak copies — synthyrion_crypto,
+# synthyrion_vcrypto and synthyrion_verify — each with a stated publish-closure reason; the census test counts them.)
+synthyrion_crypto = { path = "../synthyrion_crypto" }

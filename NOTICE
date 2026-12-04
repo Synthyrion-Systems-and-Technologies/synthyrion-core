@@ -1,0 +1,11 @@
+Synthyrion Core
+Copyright 2026 Synthyrion Systems and Technologies
+
+This product is released under the Synthyrion Core L5 Source-Available Community and Commercial Dual-Threshold License (see LICENSE). It is a source-available licence; it is not an open-source licence.
+
+It contains no third-party code: every crate in this tree is first-party, and
+the build uses no external crates. Cryptographic primitives (SHA-512, Keccak,
+ML-KEM-1024, ML-DSA-87) are implemented in this tree from the public standards
+(FIPS 180-4, FIPS 202, FIPS 203, FIPS 204).
+
+This is a PREVIEW: x86 preview; proofs in progress; not yet seL4-equal.

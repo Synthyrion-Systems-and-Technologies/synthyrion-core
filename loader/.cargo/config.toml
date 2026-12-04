@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# The UEFI target is the default for cargo run from inside this directory: a host build links std and
+# collides with this crate's own panic handler.
+[build]
+target = "x86_64-unknown-uefi"

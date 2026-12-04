@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_prover"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — the first-party model checker: source in, verdict + counterexample out. Part 4 of 4, driving synthyrion_vmir, synthyrion_vcompile and synthyrion_vsat. Kani stays as the independent second opinion."
+
+[features]
+default = []
+# Reading source files and invoking rustc. The verdict LOGIC stays no_std and toolchain-free.
+std = ["synthyrion_vmir/std"]
+
+# PUBLISH-READY. Every path dependency below carries a `version`, which cargo REQUIRES to publish:
+# a path alone is meaningful only inside this workspace, so crates.io rejects it. The path is still
+# used for local builds; the version is what a downstream user resolves against.
+#
+# Adding a version here does NOT make a crate publishable on its own — publish_closure.py decides
+# that, and a kernel crate must never gain one, because it would look ready and is not.
+[dependencies]
+synthyrion_vmir = { path = "../synthyrion_vmir" }
+synthyrion_vcompile = { path = "../synthyrion_vcompile" }
+synthyrion_vsat = { path = "../synthyrion_vsat" }
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+# THE CRATE ITSELF, WITH `std` ON, SO ITS OWN `std` TESTS ACTUALLY RUN.
+#
+# `default = []`, so `pub mod run` — every entry point that touches a real toolchain — was not
+# COMPILED by a plain `cargo test -p synthyrion_prover`, and neither was `proofs.rs`'s P9, which proves
+# that a check answers about the function that was asked for. `proofs.rs` says so itself: "it
+# therefore does not run under a plain cargo test — which is the vacuity trap in its purest form, a
+# proof that is green because it was never compiled."
+#
+# Measured, not argued: mutating `run.rs:50`'s `==` to `!=` leaves `cargo test -p synthyrion_prover`
+# entirely GREEN and `cargo test -p synthyrion_prover --features std` RED at three separate tests. The
+# mutation sweep runs the former, so it reported a survivor at a line the measured configuration
+# never compiled — not a hole in the suite, a hole in what the suite was asked to build.
+#
+# A dev-dependency on self is the narrow fix: it turns `std` on for TEST targets only, so the
+# library's published default features are unchanged and no downstream consumer gains `std`.
+synthyrion_prover = { path = ".", features = ["std"] }

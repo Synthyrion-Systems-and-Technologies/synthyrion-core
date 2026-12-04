@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vmm_host"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS host-only table memories (VecMem, HostMem, LentMem, LentRo) and the standalone AddressSpace over them; the kernel never depends on this crate."
+
+[dependencies]
+synthyrion_vmm = { path = "../synthyrion_vmm" }

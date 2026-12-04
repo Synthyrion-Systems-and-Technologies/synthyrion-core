@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_capauth"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — authenticated (unforgeable) capabilities. A CapAuthority (held by an object manager) HMAC-seals a capability over (kind, object, max-rights); holders may attenuate rights downward without the secret, but no one can fabricate authority for an object/rights they weren't granted. Closes the audit's Cap-forgery finding."
+
+[dependencies]
+# Runtime verification: CapAuthority feeds SPEC_CAPABILITY_BEFORE_USE. synthyrion_rv has NO dependencies of its
+# own, so this cannot create a cycle, and its monitors are Copy integers in .rodata — no allocation.
+synthyrion_rv = { path = "../synthyrion_rv" }
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_kcrypto = { path = "../synthyrion_kcrypto" }
+
+# tier-4: first-party exhaustive proofs.
+[dev-dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_verify = { path = "../synthyrion_verify" }
+
+[features]
+# PLANT (never shipped): the inert filler satisfies the containment rule, so tests/filler.rs must go RED.
+plant_filler_contained = []

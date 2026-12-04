@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vmm"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS x86-64 4-level paging LOGIC — PTE encoding/decoding + virtual-address index math + canonical check (safe Rust; CR3 load + page-table memory writes live in synthyrion_hal)."
+
+[dependencies]
+# SELF-HEAL (L5-PREFREEZE-1): every page table is a guarded table (check words + parity). synthyrion_kheal has no dependencies, so this is cycle-free.
+synthyrion_kheal = { path = "../synthyrion_kheal" }
+
+# 3-tier collaborators (kernel-core primitives compose by value).
+[dev-dependencies]
+# The integration tests use the injection hook; this makes a plain `cargo test` enable it.
+synthyrion_vmm = { path = ".", features = ["fault_injection"] }
+# The host table memories (VecMem, HostMem, ...) and the standalone AddressSpace live in a crate the kernel never depends on (F29-MAP host split).
+synthyrion_vmm_host = { path = "../synthyrion_vmm_host" }
+synthyrion_kheal = { path = "../synthyrion_kheal", features = ["fault_injection"] }
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+synthyrion_pmm = { path = "../synthyrion_pmm" }
+synthyrion_heap = { path = "../synthyrion_heap" }
+synthyrion_task = { path = "../synthyrion_task" }
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_testalloc = { path = "../synthyrion_testalloc" }
+
+[features]
+# PLANT (never shipped): a record frame taken from the supply loses its table-class mark (U-C finding 2026-11-10: it became mappable as user data).
+plant_uc_record_frame_mappable = []
+# PLANT (never shipped): `FrameSink::push` on a full sink overwrites the last place and answers `true` (the capacity of a disposal list is not enforced).
+plant_framesink_cap_unchecked = []
+plant_leaf_walk_uncapped = []
+# PLANT (never shipped): the leaf walk's next pass skips one leaf entry too many (R14, tests/frame_sinks.rs).
+plant_leaf_skip_off_by_one = []
+# PLANT (never shipped): a leaf walk that used every pass and did not finish answers `true` with a partial list (R14, tests/frame_sinks.rs).
+plant_leaf_passes_ignored = []
+# PLANT (never shipped): the F29-MAP B2 loop-row test reads every row one lower than the table says (tests/f29_map_loop_rows.rs).
+plant_f29_map_rows_understated = []
+# PLANT (never shipped): the F29-MAP B2 guarded-view loop-row test reads every row one lower than the table says (tests/f29_view_loop_rows.rs).
+plant_f29_view_rows_understated = []
+# VAULT-EVID-1: reads every evidence loop row one lower than the table says; tests/f29_evidence_loop_rows.rs must then be RED.
+plant_f29_evidence_rows_understated = []
+# CRYPTO-SELFHEAL: reads the scrub loop row one lower than the table says; tests/f29_scrub_loop_rows.rs must then be RED.
+plant_f29_scrub_rows_understated = []
+# PLANT (never shipped): `ChargedTables::insert_new` chains a table whose frame the memory never provided; tests/f29_scrub_loop_rows.rs must then be RED.
+plant_table_insert_without_frame = []
+# SELF-HEAL test hook: `AddressSpace::inject` flips chosen bits in a page table. Never in a shipped kernel build.
+fault_injection = ["synthyrion_kheal/fault_injection"]
+# TEST HOOK (never in a shipped build): `AsidPool::with_state` builds a pool in a stated state for boundary tests; enabled only from the dev-dependencies of the crates whose tests need it.
+test_hooks = []
+# PROOF plants of B13 (never shipped): each turns its host tests RED.
+plant_asid_noflush_on_reuse = []
+plant_asid_no_unmap_invalidate = []
+plant_asid_generation_saturates = []
+plant_arm_tlbi_va_unshifted = []
+plant_arm_ttbr_asid_low = []
+plant_arm_asid8_unchecked = []
+plant_arm_unify_skips_clean = []
+plant_arm_flush_is_clean_only = []
+plant_arm_dline_from_iline = []
+plant_big_misaligned_ok = []
+plant_vmm_walk_skips_level = []
+plant_vmm_range_reads_neighbour = []
+plant_charged_read_unchecked = []
+plant_window_refusal_silent = []
+plant_xlate_off_by_one = []
+plant_f28d_table_shadow_on_heap = []
+plant_link_unchecked = []
+# PLANT (never shipped): the tree record is trusted as written (no check word is looked at): a flipped bit in a tree field is followed.
+plant_treerec_unchecked = []
+# PLANT (never shipped): a reader's health delta is dropped by the caller that should apply it (BYROOT-COUNTERS-1).
+plant_health_dropped = []
+# PLANT (never shipped): the owner of a table frame is not checked: on the one window every tree shares, a tree's view reads and writes another tree's tables.
+plant_tree_owner_unchecked = []
+plant_blank_arrival_ok = []
+plant_supplied_not_chained = []
+plant_xlate_raw_untranslated = []
+plant_check_over_model_words = []
+plant_big_overlap_ok = []
+plant_big_frozen_overlap_ok = []
+plant_big_retype_unaligned = []
+plant_cache_range_unchecked = []
+# B13 large leaves: `map_large` overwrites an occupied slot instead of refusing it.
+plant_large_leaf_overwrites = []
+# SELF-HEAL plants of the page tables (never shipped): each turns tests/selfheal.rs RED.
+plant_pt_read_unchecked = []
+plant_pt_scrub_skips_last_table = []
+plant_chain_past_bound_silent = []

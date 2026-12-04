@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_admit"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — THE ADMISSION GATE. The only place evidence becomes permission, and the only place a refusal is issued. Exactly three states (SYNTHYRION-verified / externally-attested-and-WARNED / REFUSED), enforced structurally: the two non-refused states carry witnesses with private fields so they cannot be constructed outside the crate, Refused is the Default, and every disposition match is exhaustive with no wildcard. Tiered by ORIGIN, not by what the artifact claims about itself: SYNTHYRION's own code failing verification is a TAMPER question (block + analyse), everything else is ALWAYS sandboxed and never unconfined. Binds every verdict to synthyrion_appblob's unkeyed SHA-512 content name and verifies it with ML-DSA-87. no_std, no unsafe."
+
+[dependencies]
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+# THE NAMING RULE, PROMOTED FROM dev-dependency TO dependency — 2026-09-08, lane OS-FOUNDATION.
+#
+# `ContentName`'s own doc has always said the name is "unkeyed SHA-512 over its plaintext segments, as
+# produced by `synthyrion_appblob::content_name`", and this crate's tests already depended on that crate to
+# check it. But shipped code did not, so every CALLER had to compute the name itself before it could
+# ask this gate anything — a second implementation of the naming rule in each loader, which is the
+# substitution hazard `Refusal::NameMismatch` exists to stop, moved one layer out where the gate can no
+# longer see it. `src/image.rs` measures the artifact HERE instead. Acyclic and checked, not assumed:
+# `synthyrion_appblob` -> {synthyrion_memvault, synthyrion_crypto, synthyrion_appreg, synthyrion_macalg}, none of which depends on
+# `synthyrion_admit` (`synthyrion_appreg`'s manifest MENTIONS this crate in a comment and does not depend on it).
+#
+# ⚠ SUPERSEDED 2026-09-13 (lane KERNEL7): the naming rule now LIVES IN THIS CRATE (`content_name`,
+# `CONTENT_NAME_LABEL`) and `synthyrion_appblob::content_name` delegates to it — still ONE implementation.
+# The edge above had to go because `synthyrion_appreg` now depends on this crate: `synthyrion_appreg::Admitted` is
+# obtainable only by consuming an `AdmissionGrant`, which only this crate's gate mints after a verified
+# signature, and `synthyrion_appreg -> synthyrion_admit -> synthyrion_appblob -> synthyrion_appreg` is a cycle. Kept as a
+# dev-dependency so the tests still recompute the name through `synthyrion_appblob` and pin the two together.
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+# THE ORDERING AUTHORITY — validator plan stage 4. This gate's REFUSALS are the majority of what it
+# emits, and a stream carrying only its admissions makes a thousand rejected forgeries and a quiet
+# afternoon look the same. See `src/spine.rs`.
+synthyrion_seqspine = { path = "../synthyrion_seqspine" }
+
+# 3-tier collaborators: the gate names artifacts with synthyrion_appblob's content hash, records its decisions
+# in the WORM ledger, and its sandboxed dispositions are executed by the confinement crates.
+[features]
+# TEST-ONLY. Exposes `synthyrion_admit::fixture`, which runs THE REAL GATE over the committed self-test
+# artifact (kernel_legacy/anchors/app_selftest_{image,sig,anchor}.bin) to hand tests a genuine
+# `AdmissionGrant`. It mints nothing the gate would not mint for any caller holding those three committed
+# files, and every grant it yields names the self-test anchor's fingerprint, so a consumer that pins its
+# own anchor refuses it. Enabled ONLY from `[dev-dependencies]`; resolver 2 does not unify dev-dependency
+# features into a normal build, and `kernel_legacy`/`synthyrion_griddisco` production builds are proven to refuse
+# a call into it (see the KERNEL7 commit message).
+test_fixture = []
+
+[dev-dependencies]
+synthyrion_access_log = { path = "../synthyrion_access_log" }
+synthyrion_sandbox = { path = "../synthyrion_sandbox" }
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_appreg = { path = "../synthyrion_appreg" }
+synthyrion_pmm = { path = "../synthyrion_pmm" }

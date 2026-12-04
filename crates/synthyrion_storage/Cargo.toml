@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# SYNTHYRION OS — storage bring-up seam: read a real file off a block device through the block-I/O scheduler and
+# the FAT32 parser, then mount it into the VFS. The integration the three layers below lacked on their own.
+[package]
+name = "synthyrion_storage"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS storage bring-up — a BlockDevice trait (RAM-backed RamDisk now, virtio-blk/AHCI via HAL later) with a sector-on-demand FAT32 file reader that pulls every sector through synthyrion_blockio's elevator and lands the bytes in synthyrion_vfs (safe Rust)."
+
+[dependencies]
+synthyrion_blockio = { path = "../synthyrion_blockio" }
+synthyrion_fs_fat = { path = "../synthyrion_fs_fat" }
+synthyrion_vfs = { path = "../synthyrion_vfs" }
+
+[dev-dependencies]
+# The ONE DECLARED counting-allocator shim (Q13, 2026-08-17). Replaces a local `unsafe impl
+# GlobalAlloc` in tests/allocation_bound.rs; the unsafe now lives once, in a crate on UNSAFE_ALLOWED.
+synthyrion_testalloc = { path = "../synthyrion_testalloc" }
+synthyrion_vfs = { path = "../synthyrion_vfs" }
+# The tier-4 proofs in tests/fat_proofs.rs drive the first-party proof engine.
+synthyrion_verify = { path = "../synthyrion_verify" }
+# tests/sealed_record.rs: `record` takes its SHA-512 as a function so this crate does not depend on a
+# hash crate; the test supplies the real one the kernel passes, and pins it to a known-answer vector.
+synthyrion_crypto = { path = "../synthyrion_crypto" }

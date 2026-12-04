@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+name = "synthyrion"
+defaultTargets = ["Synthyrion"]
+
+[[require]]
+name = "aeneas"
+git = "https://github.com/AeneasVerif/aeneas"
+rev = "e62dd83d133d9043e7d3628096838b7430f36565"
+subDir = "backends/lean"
+
+[[lean_lib]]
+name = "Synthyrion"
+
+[[lean_lib]]
+name = "SynthyrionCaps"
+
+
+[[lean_lib]]
+name = "SynthyrionPmm"
+
+[[lean_lib]]
+name = "SynthyrionVmm"

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_predict"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — a general online prediction faculty (forecast -> grade -> learn), domain-agnostic and first-party. The reusable Rust core the finance forecaster, the onion relay planner, and schedulers all plug into. Fixed-point, no_std, no unsafe. Rust migration target for the Python finance prediction engine; heavy model-fitting is the (migrating) solver's job, distilled into these online models."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

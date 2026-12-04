@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_rv64"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS RISC-V 64 architecture ENCODINGS (SEL4-SUPERSET-2, F25d): scause decode, Sv39 page-table entries with W^X enforced at construction, satp/sstatus/sie fields and the SBI extension/function ids. Facts from the RISC-V Privileged and Unprivileged specifications and the RISC-V SBI specification, never ported source. Safe, no_std, no dependencies; the CSR accesses live in the boot root."
+
+[dependencies]
+
+[features]
+# PROOF ONLY (never shipped): decode_scause reports a store page fault as a load page fault; tests/trap.rs must go RED.
+plant_scause_wrong = []
+# PROOF ONLY: leaf_pte accepts a writable AND executable page (W^X not enforced); tests/sv39.rs must go RED.
+plant_wx_allowed = []
+# PROOF ONLY: user_perms makes a user DATA page executable; tests/sv39.rs must go RED.
+plant_user_perms_wrong = []
+# PROOF ONLY: the ASID pool reports a RECYCLED number as CLEAN (no flush owed); tests/asid.rs must go RED.
+plant_asid_recycle_clean = []
+# PROOF ONLY: g_leaf builds a G-stage leaf WITHOUT the U bit (the hardware then refuses every guest access); tests/hext.rs must go RED.
+plant_g_leaf_no_u = []

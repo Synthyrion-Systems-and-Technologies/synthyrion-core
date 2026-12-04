@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_csprng"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — first-party CRYPTOGRAPHIC random number generator. SHAKE256 sponge over a 512-bit state, seeded from TWO independent sources (CPU RDSEED/RDRAND + timing jitter) absorbed into one hash state, and REFUSING to produce a bit if either source is missing, wedged, or under its entropy floor. no_std, zero unsafe (the CPU instruction lives in synthyrion_hal)."
+
+[dependencies]
+# SHAKE256 + the incremental XOF this generator's whole construction is: absorb the two sources,
+# squeeze the state. Also supplies `Zeroizing`, which is what wipes the key on drop.
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+# THE ONLY CRATE PERMITTED `unsafe`, and the reason this one has none: `rdseed64`/`rdrand64`/`tsc`
+# are already SAFE wrappers there. This crate adds no `unsafe`, no `allow(unsafe_code)`, and does not
+# raise `synthyrion_hal`'s audited site count by one.
+synthyrion_hal = { path = "../synthyrion_hal" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+# THE CONSUMER THIS CRATE EXISTS FOR. `synthyrion_mldsa::keygen_internal` takes a 32-byte seed and
+# `sign` takes 32 bytes of hedging randomness — both ON TRUST from the caller. `tests/grouping.rs`
+# drives the real primitive from this generator so the pairing is exercised, not asserted.
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+# THE CRATE THIS ONE IS NOT. `synthyrion_rng` is PCG32 and reproducible BY DESIGN; `tests/grouping.rs`
+# states the difference as a running comparison rather than as two doc headers that could drift.
+synthyrion_rng = { path = "../synthyrion_rng" }
+
+[features]
+# PLANT (proofs only, never shipped): `Csprng::challenge` is the OLD :9999 challenge source -- a hash of two TSC reads and a counter, not entropy. `tests/challenge.rs` must go RED.
+plant_challenge_tsc = []

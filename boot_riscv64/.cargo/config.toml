@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# The Rust standard library for riscv64gc-unknown-none-elf is NOT installed (the offline toolchain has no rust-std for it), so `core` and `alloc` are built from the
+# `rust-src` component the toolchain DOES ship. That needs the unstable build-std flag: run cargo with RUSTC_BOOTSTRAP=1 (run_qemu.sh and the proof script do) and `--offline`.
+[build]
+target = "riscv64gc-unknown-none-elf"
+
+[unstable]
+build-std = ["core", "alloc"]
+build-std-features = ["compiler-builtins-mem"]
+
+[target.riscv64gc-unknown-none-elf]
+rustflags = [
+    "-C", "link-arg=-Tlink.ld",
+    "-C", "relocation-model=static",
+    "-C", "link-arg=--gc-sections",
+]

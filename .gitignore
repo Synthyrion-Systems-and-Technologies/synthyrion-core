@@ -1,0 +1,4 @@
+/target
+/loader/target
+*.efi
+*.img

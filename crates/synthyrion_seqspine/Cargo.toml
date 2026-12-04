@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_seqspine"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — THE SEQUENCE SPINE. One monotonic ordering authority that every log references, carrying ORDER and never CONTENT. A SHA-512 hash chain over (seq, log-id, commitment) where the commitment may be a content digest OR an explicit Withheld marker, so the order of events stays tamper-evident on a log that retained nothing. Head attested with ML-DSA-87 (FIPS 204) — never ECDSA/Ed25519/RSA. O(1) state: the spine holds no entries. Safe Rust, no_std."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+# ML-DSA-87 (FIPS 204). The head signature is the ONLY detector for a wholesale rebuild of a clean
+# chain, so the authenticity floor is post-quantum by construction — see `attest_head`.
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+
+# 3-tier collaborators: the real kernel ring is the log whose order the spine sequences; the WORM
+# chain is the storage half the spine deliberately does NOT duplicate.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }

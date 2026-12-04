@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_iommu"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS tier-2 IOMMU façade — DMA-domain isolation; a compromised device can only DMA within its assigned ranges."
+
+[dependencies]
+# Real DMA remapping: a translating domain's I/O page tables ARE an address space (IOVA -> PA), reusing the
+# per-process paging machinery. synthyrion_vmm has no first-party normal deps, so this is cycle-free.
+synthyrion_vmm = { path = "../synthyrion_vmm" }
+synthyrion_vmm_host = { path = "../synthyrion_vmm_host" }
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+hypervisor = { path = "../hypervisor" , package = "synthyrion_hypervisor"}
+keyvault = { path = "../keyvault" , package = "synthyrion_keyvault"}
+synthyrion_caps = { path = "../synthyrion_caps" }
+
+[lib]
+name = "iommu"

@@ -1,0 +1,790 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_microkernel"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS microkernel core — capability-checked syscall dispatch, cooperative scheduler, IPC endpoints."
+
+[dependencies]
+# WCET-HOSTEMU-MOVE-1: the host table-window emulation (KTableMem) lives in synthyrion_vmm_host; only the `host-emu` feature pulls it into the kernel's tree.
+synthyrion_vmm_host = { path = "../synthyrion_vmm_host", optional = true }
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_abi = { path = "../synthyrion_abi" }
+# The kernel MINTS and VERIFIES capabilities: `syscall_sealed` refuses a cap this kernel did not issue.
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+# The real-time tier inherits the proven EDF decision rather than re-deriving it (synthyrion_sched_rt has no
+# first-party normal deps, so this is cycle-free).
+synthyrion_sched_rt = { path = "../synthyrion_sched_rt" }
+# THE ADDRESS-SPACE SEAM (item 2, 2026-08-06). `MapMemory`/`Unmap` act in a REAL `synthyrion_vmm::AddressSpace`
+# keyed by the task's `aspace_root`, so the root is consulted rather than merely recorded. NOT a new
+# dependency edge in substance: `synthyrion_sandbox` (already a normal dep above) normal-depends on `synthyrion_vmm`,
+# so this crate already linked it transitively. `synthyrion_vmm` is PAGING ARITHMETIC — PTE encoding and the
+# four 9-bit indices — not a virtual machine monitor; the `mov cr3` stays in `synthyrion_hal`. Cycle-free:
+# `synthyrion_vmm` has no first-party dependencies at all.
+synthyrion_vmm = { path = "../synthyrion_vmm" }
+# ASYNC-RING: the pure core of the submission/completion ring (no dependencies; the kernel adapts it in `ring.rs`).
+synthyrion_ring = { path = "../synthyrion_ring" }
+synthyrion_smp = { path = "../synthyrion_smp" }
+# SELF-HEAL (L5-PREFREEZE-1): the scrubber cursor, fault log and the guarded-table code. No dependencies of its own, so cycle-free.
+synthyrion_kheal = { path = "../synthyrion_kheal" }
+# THE FRAME SEAM (item 2, 2026-08-06). `Spaces` held a bare `next_frame: u64` bump source that only ever
+# rose, so every frame `MapMemory` handed out leaked for the rest of the boot — measured, not assumed:
+# `Unmap` then map got a FRESH frame, and after `dispose` collected a whole tree the next box got a
+# fresh frame too. Frames now come from a real `synthyrion_pmm::FrameAllocator` and go back on `Unmap` and on
+# `dispose`. Cycle-free: `synthyrion_pmm` has no first-party normal dependencies (its `synthyrion_vmm` entry is a
+# DEV-dependency), so it cannot reach this crate. Not a new third-party dep — first-party, already in
+# the workspace, and already composed with `synthyrion_vmm` this exact way by `synthyrion_pager`.
+synthyrion_pmm = { path = "../synthyrion_pmm" }
+# F29 (WCET): the share table is a fixed-capacity BTab (no allocation on insert), capacity MAX_SHARES.
+synthyrion_btab = { path = "../synthyrion_btab" }
+# THE FILE DOOR no longer depends on a filesystem (B0-4, lane B0-FS, 2026-10-20; KERNEL-CORE-1). `MapMemory` mode 3 pages through the
+# `FileBacking` port this crate defines; `synthyrion_kfile` (lower OS, depends on this crate) implements it over an `synthyrion_fs::Volume`.
+# synthyrion_fs, synthyrion_storage, synthyrion_vfs, synthyrion_blockio, synthyrion_cowstore and synthyrion_fs_fat left the closure (about 9,500 lines).
+# THE VCPU SEAM (B14, HYPERVISOR-PLACE-1, 2026-10-19): the kernel's VCPU / EPT objects keep their guest-physical mappings in `hypervisor::Ept` (W^X, protected ranges, overlap
+# refusal, the translation the hardware walk must agree with) instead of re-deriving it. Cycle-free: `hypervisor` has no first-party normal dependencies.
+hypervisor = { path = "../hypervisor" , package = "synthyrion_hypervisor"}
+
+# tier-4: first-party exhaustive proofs of the stride decision + proportional-share fairness.
+[dev-dependencies]
+synthyrion_kcrypto = { path = "../synthyrion_kcrypto" }
+# tests/selfheal_pt.rs uses the injection hook; this makes a plain `cargo test` enable it.
+microkernel = { path = ".", features = ["fault_injection", "host-emu", "boot_reserve", "vault-host", "file-host"] , package = "synthyrion_microkernel"}
+# the asidobj boundary unit test builds an AsidPool in a stated state
+synthyrion_vmm = { path = "../synthyrion_vmm", features = ["test_hooks"] }
+# f28d_unit_a names the host test memory VecMem (F29-MAP host split: it lives in synthyrion_vmm_host, a crate the kernel never depends on).
+synthyrion_vmm_host = { path = "../synthyrion_vmm_host" }
+synthyrion_kheal = { path = "../synthyrion_kheal", features = ["fault_injection"] }
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+synthyrion_verify = { path = "../synthyrion_verify" }
+# KERNEL-MATH-1: the rows for `stride_join` (V-545) and `schedule_2tier` (V-547) live HERE, beside the code they
+# prove, so an edit to either function stales its proof. The sweeps themselves are in synthyrion_kmath, which
+# depends on this crate; a dev-dependency back onto it is the shape synthyrion_abi already uses for microkernel.
+synthyrion_kmath = { path = "../synthyrion_kmath" }
+# The G-C/G-I syscall-confinement proofs build a REAL SessionBox, so synthyrion_sandbox's own
+# ext_sandbox/isolate/confine modules (merged 2026-09-24, owner ruling K17) are needed to construct
+# one — already a normal dependency above.
+synthyrion_caps = { path = "../synthyrion_caps" }
+# X-I asserts the quorum approvers are REAL ML-DSA-87 public keys BY LENGTH against the crate's own
+# constant, so a swap back to a 64-byte classical key fails the proof rather than passing quietly —
+# the same discipline `keyvault`'s own tier-3 grouping test uses.
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+# The admitted-spawn calls moved to `synthyrion_appreg::KernelAdmit` (B0): the tests that spawn through an `Admitted` token use them from there.
+synthyrion_appreg = { path = "../synthyrion_appreg" }
+# The placement and disposal TOKENS moved out of the kernel (B0-2): `synthyrion_sandbox::KernelPlace` puts `place` / `dispose` back on `Kernel` for a caller holding a live box.
+synthyrion_sandbox = { path = "../synthyrion_sandbox" }
+# F19: the never-grantable port list is compared with the driver gate's `port_is_reserved` port by port (tests/ioport.rs). Test-only; `synthyrion_smp` already puts the crate in the closure.
+synthyrion_driver = { path = "../synthyrion_driver" }
+# F20 a1: tests/iospace_noheap.rs counts the allocations of the IO-space paths with the workspace's one counting allocator (per-thread counts; no unsafe in the test).
+synthyrion_testalloc = { path = "../synthyrion_testalloc" }
+
+# The key vault left the kernel (B0-3): `synthyrion_vaultsvc` implements `VaultService` over `keyvault::Vault`; the tests that drive a real vault use both.
+synthyrion_vaultsvc = { path = "../synthyrion_vaultsvc" }
+keyvault = { path = "../keyvault" , package = "synthyrion_keyvault"}
+# The file-door tests build a REAL volume and attach it through the lower-OS adapter (`synthyrion_kfile::KernelFiles`).
+synthyrion_kfile = { path = "../synthyrion_kfile" }
+synthyrion_fs = { path = "../synthyrion_fs" }
+[features]
+# PLANT (never shipped): the declared loop row of tree_leaf_from is read as one iteration short, so the R5 source binding test goes RED (tests/r5_leaf_loop_row.rs).
+plant_r5_leaf_row_understated = []
+# PLANT (never shipped): a disposal that returns early (`false`) does not put the frame lists back, so the next disposal finds none (`dispose_inner`).
+plant_dispose_skips_list_restore = []
+# PLANT (never shipped): a full frame list of a disposal overwrites its last place instead of refusing (`synthyrion_vmm::FrameSink::push` is not bounded).
+plant_framelist_cap_unchecked = ["synthyrion_vmm/plant_framesink_cap_unchecked"]
+# HOST-EMU-SPLIT-1: the host emulation of kernel-object memory (the sorted-array `Emu`, the dense header backing, the model-arena constructors' backing). OFF in the library the bound analysis reads
+# (the machine build has only an attached window); ON for tests, the model proofs and every crate that builds a model kernel.
+host-emu = ["dep:synthyrion_vmm_host"]
+# VAULT-SHIPPED-NONE-1 (coordinator ruling): NO shipped image attaches a vault, so `VaultOp` is `Invalid` in every one of them and the vault seam (the `VaultService` trait OBJECT, `attach_vault_service`, `grant_vault`, `revoke_vault_caps`, the
+# `operate()` call of `vault_op_inner`) is compiled only for host tests and the gate worlds that attach a double. OFF in the library the bound analysis reads, so `operate()` is not in `syscall_dispatch`'s closure and no
+# cost is typed in for it. Serving `VaultOp` on a shipped image is phase 2 (VAULT-TASK-1: a preemptible vault task and an allocation-free signer).
+vault-host = []
+# PLANT (never shipped): the machine library compiles the vault seam again; `tests/host_emu_split.rs` (the machine build has no vault seam symbols) must go RED.
+plant_vault_in_machine = ["vault-host"]
+# FILE-BACKING-SHIPPED-NONE-1 (coordinator ruling): NO shipped image attaches a `FileBacking`, so a file map (`MapMemory` mode FILE) is `Invalid` in every one and the file page cache stays empty. The file door (the `FsBinding` field with its
+# `dyn FileBacking` and page-cache BTreeMap, `attach_file_backing` and its siblings, the body of `map_file`, the file branches of `release_frame_kernel` / `is_file_frame` / `write_frame_word`) is compiled only for host tests, the model checker
+# and the lower-OS file service. OFF in the library the bound analysis reads, so the page-cache and `dyn FileBacking` rows are not in `syscall_dispatch`'s closure. Serving files is the user-level pager's job (KERNEL-INVENTORY-1).
+file-host = []
+# PLANT (never shipped): the machine library compiles the file door again; `tests/host_emu_split.rs` (the machine build has no file door symbols) must go RED.
+plant_file_in_machine = ["file-host"]
+# HEAPROW-INBOX-1c: boot tasks are born in a slot of the boot-task reserve (frames). OFF: the legacy heap boot rows, and none of the frame row code is linked (the legacy firmware disk-slot image is byte-budgeted).
+# The images that have converted turn it on (boot_uefi now; aarch64, riscv64, aarch32 and firmware as their units land).
+boot_reserve = []
+# CRYPTO-CONSTKEY-ZERO-1: the deprecated `Kernel::new()` compat constructor carries a COMPILED-IN capability secret. NON-DEFAULT; only the synthyrion_kmath model worlds enable it, no image does.
+compat_constant_secret = []
+# F6/F7 item 13 PLANT (never shipped): a plain Frame retype leaves 64 B live on the kernel heap; tests/heap_closing.rs must convict the Frame row.
+# HEAPROW-INBOX unit 6 PLANT (never shipped): the purge epoch of a transfer list is not written into its ring words; inboxcodec's the_purge_epoch_of_a_transfer_list_survives_its_words and tests/node_ids.rs convict it.
+plant_xfer_epoch_dropped = []
+# SCHED-FRAME-SCAN-1 PLANT (never shipped): the partitioned scan drops real-time tasks in its early exit; tests/sched_scan_equiv.rs convicts it.
+plant_sched_scan_skips_rt = []
+# SCHED-FRAME-SCAN-1 D PLANTS (never shipped): the priority is not written into the core words (taskrow); set_task_priority does not write the priority (one writer dropped). tests/prio_in_core.rs and the priority tests convict them.
+plant_sched_prio_not_written = []
+plant_sched_prio_writer_dropped = []
+# SCHED-FRAME-SCAN-1 PLANT (never shipped): the fast read of the core / scalar piece decodes the block WITHOUT verifying its seal; the differential test in taskscrub.rs convicts it.
+plant_sched_fast_read_unverified = []
+plant_closing_frame_heap = []
+# F29 class B U-B1 (CAPACITY-FROM-BOUNDS-1), tests only, never shipped: PROBE lets one retype object past MAX_RETYPE through so the full-list refusal is reachable; PLANT makes that refusal keep the objects it made. tests/retype_made_cap.rs.
+probe_made_full = []
+# F29 U-B2b, tests only, never shipped: the destruction-link bits of header word 2 are left out of its check word. objects/dq_heal_tests.rs convicts it.
+plant_dq_unguarded = []
+# F29 U-B2b, tests only, never shipped: the destruction queue's walk cursor is trusted unvalidated; a pre-empted CNode teardown resumes past slot 0. objects/destroyq tests convict them.
+plant_dq_cursor_unvalidated = []
+plant_dq_cnode_resume_past_zero = []
+# DQ-CNODE-LIST-1 plants (tests only, never shipped): a dying CNode is never entered (leak); its index is freed as the teardown starts (one lifetime broken).
+plant_dq_dying_not_scanned = []
+plant_dq_index_freed_early = []
+plant_dq_link_unvalidated = []
+plant_dq_epoch_one_bit = []
+plant_tick_destroy_dropped = []
+plant_alloc_drain_dropped = []
+plant_made_full_no_rollback = ["probe_made_full"]
+# F29 class B U-B2, tests only, never shipped: the stackless subtree walks (objtab.rs). PLANTS: the removal leaves the later siblings; the count stops at the first leaf. objects/subtree_tests.rs convicts both.
+plant_subtree_remove_without_unlink = []
+plant_count_stops_at_leaf = []
+plant_subtree_step_ignores_budget = []
+plant_walk_cursor_unvalidated = []
+plant_made_ids_drops_one = []
+plant_rev_cursor_unvalidated = []
+plant_rev_cursor_single_slot = []
+plant_rm_cursor_single_slot = []
+plant_rev_cursor_no_youngest_check = []
+# F6/F7 Ring unit PLANT (never shipped): a Ring retype leaves 64 B live on the kernel heap; tests/heap_closing.rs must convict the Ring row.
+plant_closing_ring_heap = []
+# F6F7 task-row family PLANT (never shipped): the passive mark is also kept on the kernel heap again; tests/task_sched_state_in_frame.rs convicts it.
+plant_task_passive_heap = []
+plant_task_root_heap = []
+# EPT-STATE-1 PLANTS (never shipped): the root field one bit too narrow (the top bit of a large root is lost); and a destroyed EPT leaves its IO space still naming it.
+plant_ept_root_truncated = []
+plant_ept_destroy_keeps_binding = []
+# PLANT for tests/host_emu_split.rs: a machine library that carries the emulation
+plant_host_emu_in_machine = ["host-emu"]
+# F23 U5 (kernel TLB shootdown, `src/tlbcores.rs`) PLANTS (never shipped): tests/f23_kernel_shootdown.rs must go RED on each.
+plant_shoot_targets_none = []
+plant_shoot_hold_off = []
+plant_shoot_no_rescrub = []
+plant_shoot_region_retype_early = []
+plant_shoot_no_remote_mark = []
+plant_shoot_no_loaded_inval = []
+plant_shoot_no_evict = []
+plant_shoot_global_switch_allowed = []
+# SELF-HEAL plants of the kernel tick (never shipped): tests/selfheal_pt.rs must go RED on each.
+plant_f28d_half_check_heap = []
+# F29-GUARD plant (never shipped): the frame-table write-back takes a heap copy of the child list.
+plant_fm_reseal_allocs = []
+# IPC-INFRAME3 plant (never shipped): a task object's reply slot is left out of its frame layout.
+plant_reply_slot_not_stored = []
+plant_f28d_half_write_heap = []
+plant_f28d_owner_scan = []
+plant_f28d_owner_hook_dropped = []
+plant_f28d_require_not_at_build = []
+plant_f28d_heap_tree_on_real = []
+plant_f28d_model_heap_default = []
+plant_f28d_table_shadow_on_heap = ["synthyrion_vmm/plant_f28d_table_shadow_on_heap"]
+plant_supplied_not_chained = ["synthyrion_vmm/plant_supplied_not_chained"]
+plant_legacy_table_owner_dropped = []
+plant_blank_arrival_ok = ["synthyrion_vmm/plant_blank_arrival_ok"]
+plant_tree_owner_unchecked = ["synthyrion_vmm/plant_tree_owner_unchecked"]
+# PLANT (never shipped): `Kernel::apply_read_health` drops the observation of a `&self` observer (BYROOT-OBSERVERS-1): a bad entry a reader found never reaches the tree's record.
+plant_observer_health_dropped = []
+plant_f28d_stack_inline = []
+plant_f28d_devw_scan = []
+plant_f28d_devw_not_dropped = []
+plant_f29_inbox_uncounted = []
+plant_f29_saturating_count = []
+plant_stack_frame_over_budget = []
+plant_frame_known_grown = []
+plant_frame_unlisted = []
+plant_sharetab_unsorted = []
+plant_sharetab_shift_stops_early = []
+plant_sharetab_no_full_refusal = []
+plant_epochtab_insert_off_by_one = []
+plant_epochtab_release_no_floor = []
+plant_epochtab_revoke_inserts = []
+plant_epoch_attach_no_copy = []
+plant_f29_sends_uncounted = []
+plant_f29_runq_uncounted = []
+plant_f29_irqbind_uncounted = []
+plant_f29_badged_uncounted = []
+plant_f29_capnodes_uncounted = []
+plant_f29_cnodes_uncounted = []
+plant_f29_cnodes_nocap = []
+plant_f29_notifs_uncounted = []
+plant_f29_notifs_nocap = []
+plant_f29_purge_skips_epoch = []
+plant_f29_install_ignores_epoch = []
+plant_f29_cn_idx_zero = []
+plant_f29_stamp_wraps_unpurged = []
+plant_f29_retire_keeps_gate_wait = []
+plant_f29_registry_omits_stamps = []
+plant_f29_gate_wait_unrecorded = []
+plant_f29_table_reserve_uncounted = []
+plant_f29_caplist_truncates = []
+plant_f29_caplist_exposes_filler = []
+plant_f29_emu_overflow = []
+plant_f29_regions_nocap = []
+plant_f29_regionmap_alloc = []
+plant_f29_tables_precheck_dropped = []
+plant_f29_scbind_uncounted = []
+plant_f29_sc_queue_short = []
+plant_f29_kernelc_inlined = []
+plant_f29_frozen_flag_ignored = []
+plant_f29_frozen_flag_kept = []
+plant_f29_frame_ref_not_dropped = []
+plant_f29_frame_count_drift = []
+plant_uc_counter_not_decremented = []
+plant_uc_unlink_skips_chain = []
+plant_uc_drop_root_keeps_records = []
+plant_uc_record_from_arena = []
+plant_uc_record_frame_mappable = ["synthyrion_vmm/plant_uc_record_frame_mappable"]
+plant_uc2a_region_vec = []
+plant_uc2a_len_truncates = []
+plant_uc2a_no_donation_check = []
+plant_uc2a_kernel_path_vec = []
+plant_uc2a_retire_keeps_regions = []
+plant_f29_table_reserve_takes_then_refuses = []
+plant_pool_drops_a_frame_on_refusal = []
+plant_pool_takes_one_extra = []
+plant_f29_partition_scan_before_cap = []
+plant_f29_pvtime_not_recorded = []
+plant_f29_pvtime_heap = []
+plant_f29_epoch_first_kind = []
+plant_f29_allread_skips_last = []
+plant_f29_sw_heap = []
+plant_f29_sw_last_tie = []
+plant_u10_rows_understated = []
+plant_r15h2_rows_understated = []
+# PLANT (never shipped): the F29-MAP B2 loop-row test reads the KWindow::real row one lower (tests/f29_map_loop_rows.rs).
+plant_f29_map_rows_understated = []
+# PLANT (never shipped): the F29-SYSCALL loop-row test reads every row one lower than the table says (tests/f29_syscall_loop_rows.rs).
+plant_f29_syscall_rows_understated = []
+# PLANT (never shipped): a kernel caller of the table count with a runtime page count and no guard; the F29-MAP caller scan must convict it by file:line (tests/f29_map_loop_rows.rs).
+plant_unbounded_table_count_caller = []
+plant_f29_s1_heap = []
+plant_f29_s1_last_tie = []
+plant_f29_s2_truncate = []
+plant_f29_s2_partition = []
+plant_f29_s2_heap = []
+plant_f29_pool_cap_unchecked = []
+plant_sorted_probes_one_short = []
+plant_sorted_rows_understated = []
+plant_pool_refusal_leaks = []
+plant_pool_rows_understated = []
+plant_s2_rows_understated = []
+plant_cnode_rows_understated = []
+plant_retype_rows_understated = []
+plant_f29_derive_allocates = []
+plant_s1_rows_understated = []
+plant_f29_partsched_write_first = []
+plant_f29_timeout_kills_on_unrecordable = []
+plant_sched_rows_understated = []
+plant_prune_owned_inverted = []
+plant_f29_home_one_partition_always_false = []
+plant_selfheal_no_contain = []
+# SELFHEAL-UNSCHEDULED-1 PLANT (never shipped): the tick is counted and the scrub step is NOT run; tests/selfheal_tick.rs must go RED.
+plant_tick_scrub_dropped = []
+# SELFHEAL-UNSCHEDULED-1 PLANT (never shipped): the quanta over the per-lap cap are dropped without being counted as missed; the long-gap test must go RED.
+plant_tick_missed_not_counted = []
+plant_selfheal_skip_last_space = []
+plant_f29b_scan_keeps_leaf = []
+plant_f29b_scan_ignores_pending = []
+plant_f29b_scan_map_allowed = []
+plant_f29b_scrub_budget_unclamped = []
+plant_f29b_pool_cap_unchecked = []
+plant_f29b_hold_release_unbounded = []
+plant_uc2_hold_side_list = []
+plant_uc2_reheld_keeps_old_epoch = []
+plant_uc2_release_ignores_epoch = []
+plant_uc2_pool_double_free = []
+plant_scrub_unclamped = []
+plant_scrub_row_understated = []
+plant_next_record_row_understated = []
+plant_next_born_row_understated = []
+plant_next_cn_row_understated = []
+plant_contain_row_understated = []
+plant_obj_contain_row_understated = []
+# PLANT (never shipped): the containment skips the leaf-first descent, so a parent is withdrawn while it still has live children: the kernel assertion must FAIL by test name.
+plant_contain_withdraw_parent = []
+# PLANT (never shipped): the keeper-seen flag is never set, so no orphan is ever found by the object scrub: the liveness test must FAIL by name (a leak).
+plant_keeper_seen_never_set = []
+# PLANT (never shipped): the object scrub's orphan arm does nothing: every orphan leaks (the liveness test must FAIL by name).
+plant_orphan_arm_off = []
+# PLANT (never shipped): the orphan arm does not flag what it queues, so the next pass queues the same orphan again (the double-queue test must FAIL by name).
+plant_orphan_requeue = []
+# PLANT (never shipped): every CNode index given back is also pushed on a growing Vec (the old allocation back): the churn test (tests/cn_free_churn.rs) must go RED on heap growth.
+plant_cn_free_vec_push = []
+# PLANT (never shipped): the resumable sibling-ring rebuild follows `prev` instead of `next`, so the placements come out in the wrong order: the direct differential test must FAIL by name.
+plant_ring_chain_prev = []
+# PLANT (never shipped): a containment step returns without moving the job (the convergence test must FAIL by name).
+plant_contain_no_progress = []
+# PLANT (never shipped): a derivation under the containment cursor is not refused but restarts the scan (the adversary test must FAIL by name).
+plant_contain_restart_on_insert = []
+# PLANT (never shipped): a containment step waits for room in the deferred ring (the both-rings-full test must FAIL by name).
+plant_contain_needs_ring_room = []
+# PLANT (never shipped): the orphan predicate is loosened to "ring empty" only: objects that never had a keeper read as orphans (the no-keeper-by-design sweep must FAIL by name).
+plant_orphan_ring_empty_only = []
+plant_taskrow_flags_swapped = []
+plant_taskx_handlers_swapped = []
+plant_taskxcall_grant_fault_swapped = []
+plant_inboxring_control_first = []
+plant_inboxring_control_in_place = []
+plant_inboxring_incoming_unmarked = []
+plant_overlay_window_alias = []
+plant_vaultevid_selector_first = []
+plant_vaultevid_extra_chunk = []
+plant_vault_request_drops_last_arg = []
+plant_taskframe_undercount = []
+plant_task_birth_no_reserve = []
+plant_verify_dead_without_liveness = []
+plant_notification_birth_no_reserve = []
+plant_run_queue_yield_drops_all = []
+plant_run_queue_drop_pushes_twice = []
+plant_yield_pushes_twice = []
+plant_region_step_unlinks_nothing = []
+plant_region_step_skips_one = []
+plant_region_n_unmasked = []
+plant_region_reclaim_on_demand_dropped = []
+plant_sc_settle_skips_unbind = []
+plant_ring_unbind_stops_after_one = []
+plant_share_keep_keeps_all = []
+plant_smp_forget_noop = []
+plant_retire_frame_one_frame = []
+plant_taskframe_strict_read = []
+plant_taskframe_in_place = []
+plant_selfheal_key_revisits = ["synthyrion_kheal/plant_keyscrub_revisits"]
+# SELF-HEAL plants of the capability tables (never shipped): tests/selfheal_caps.rs must go RED on each.
+plant_cap_read_unchecked = []
+plant_cap_scrub_skips_cnodes = []
+plant_cap_no_contain = []
+plant_cap_restore_wrong = []
+plant_objhdr_restore_wrong = []
+plant_objscrub_no_neighbour_heal = []
+plant_objhdr_index_unchecked = []
+plant_objhdr_remove_keeps_slot = []
+plant_objhdr_free_unbounded = []
+plant_objhdr_loc_id_unchecked = []
+plant_objid_hdr_flag_ignored = []
+plant_objid_frame_shifted = []
+plant_hdr_free_ignored = []
+plant_dense_claim_skipped = []
+plant_device_headers_in_device_region = []
+plant_device_root_full_ignored = []
+plant_dense_claim_under_window = []
+plant_slot_write_reordered = []
+plant_cap_put_plain = []
+plant_slot_recovery_skipped = []
+# PLANT (never shipped): a recovery clears the journal (calls `end`) even when its redo FAILED: the update is then lost for good (the next recovery finds nothing to redo): the ordering test must FAIL by name.
+plant_recover_end_regardless = []
+plant_objhdr_skip_id = []
+plant_objhdr_skip_mark = []
+plant_objhdr_skip_parity = []
+plant_hdr_invariant_skipped = []
+plant_obj_no_contain = []
+# PLANT (never shipped): the capability job waits while an object job runs (a cycle with the object job's wait on it): the convergence test must FAIL by name, never hang.
+plant_cap_job_waits_on_obj_job = []
+# PLANT (never shipped): the retype refusal under a held object is skipped: the refusal test must FAIL by name.
+plant_obj_contain_no_refusal = []
+# PLANT (never shipped): the object job's ring verification skips the closure comparison (count vs walk): two disjoint symmetric rings under one parent go unseen; the closure test must FAIL by name.
+plant_obj_verify_skip_closure = []
+# PLANT (never shipped): the object job's ring verification scans the table twice (extra steps): the step-cap assertion of the scrubber-walk test must FAIL by name.
+plant_obj_verify_extra_pass = []
+# PLANT (never shipped): the collection scan of taskstate.rs does not recognise the cfg gate of a test-only field: the gate self-test and the classification test must FAIL by name.
+plant_taskstate_scan_ignores_gate = []
+# PLANT (never shipped): the capability and object jobs ignore the call's budget and spend their full fuel: the tiny-budget test (a call's table units plus job steps must not exceed the budget) must FAIL by name.
+plant_job_ignores_budget = []
+plant_scrub_job_one_step_per_call = []
+plant_retype_skips_tiling_guard = []
+plant_strand_mark_skipped = []
+plant_strand_clear_skips_tiling_check = []
+plant_obj_verify_skip_closing_link = []
+plant_strand_clears_early = []
+plant_retire_job_multi_unit = []
+plant_poisoned_task_dispatched = []
+plant_bounce_pass_stops_after_one = []
+plant_remove_reply_removes_nothing = []
+# PLANT (never shipped): the scrub step's round-robin does not advance, so the spare unit stays on one table class: the allotment-fairness test must FAIL by name.
+plant_scrub_rr_pinned = []
+# PLANT (never shipped): the capability job's keeper-ring verification skips the closure comparison (count vs walk): two disjoint symmetric rings of one object's keepers go unseen; the closure test must FAIL by name.
+plant_born_verify_skip_closure = []
+# PLANT (never shipped): a copy/mint of a keeper of the member under the object job's cursor goes through (no Busy): the keeper-minting convergence test must FAIL by name within its step cap.
+plant_obj_contain_no_keeper_refusal = []
+# PLANT (never shipped): a CNode member goes through the allocating begin_destroy_cnode push again: the heap test must FAIL by name.
+plant_obj_contain_cnode_push = []
+plant_rowseal_restore_wrong = []
+plant_rowseal_spare_ignored = []
+plant_rowseal_blockcheck_ignored = []
+plant_rowseal_heal_rewrites_any_mismatch = []
+# SELF-HEAL test hook: `Kernel::selfheal_inject_pt` flips chosen bits in a page table. Never in a shipped kernel build.
+fault_injection = ["synthyrion_vmm/fault_injection", "synthyrion_kheal/fault_injection"]
+# PROOF plants of the per-core scheduling layer (B15 / F23; never shipped): `tests/smp_cores.rs` and the SMP scheduling model must go RED on each.
+plant_smp_noclaim = []
+plant_smp_partition_leak = []
+plant_smp_noswitchflag = []
+# TIME-PROT-1 plants (never shipped): tests/timeprot.rs must go RED on each.
+plant_timeprot_nopin = []
+plant_colour_anon_shared = []
+plant_colour_free_shared = []
+plant_colour_teardown_leak = []
+plant_colour_pt_leak = []
+plant_colour_pt_shared = []
+plant_colour_retype_unfiltered = []
+plant_colour_charge_dropped = []
+plant_timeprot_nosmt_check = []
+plant_timeprot_colour_off = ["synthyrion_smp/plant_timeprot_colour_off"]
+plant_timeprot_smt_blind = ["synthyrion_smp/plant_timeprot_smt_blind"]
+# PROOF plants of the TCB operations (B5; never shipped): `tests/tcb.rs` must go RED on each.
+plant_tcb_nogate = []
+plant_tcb_keeprunning = []
+plant_tcb_runningregs = []
+plant_tcb_anyflags = []
+plant_tcb_partial = []
+plant_tcb_wakesuspended = []
+plant_tcb_ipcbuf_unaligned = []
+plant_tcb_ipcbuf_unbacked = []
+plant_tcb_ipcbuf_stale = []
+plant_vsbind_not_held = []
+plant_vsbind_cross_partition = []
+plant_vsbind_forged_root = []
+# PROOF plant (lane main_fix_arm_cnode_frames, 2026-11-05; never shipped): `FrameNodes::put` reports success when the object memory refused the record; `framenodes.rs` unit test RED.
+plant_frame_put_silent = []
+# PROOF plants of the boot protocol (B16; never shipped): `tests/bootinfo.rs` must go RED on each.
+plant_boot_holdback = []
+plant_boot_extracap = []
+plant_boot_twice = []
+plant_boot_no_window_check = []
+plant_boot_overlap = []
+plant_boot_decode_trust = []
+plant_boot_dupdevice = []
+plant_boot_spawnopen = []
+plant_boot_authspawn_open = []
+# HEAPROW-INBOX-1c PLANTS (never shipped): a task made before the hand-off is a heap row again; a production scene is built with a reserve above the global ceiling
+plant_boot_task_heap_born = []
+plant_task_retype_heap_row = []
+plant_retype_task_unbounded = []
+plant_dense_ignores_cut = []
+plant_task_heap_vec = []
+plant_task_cap_unchecked = []
+plant_boot_ep_readable_writes = []
+# F24 part 2 (kernel memory from real regions): a region over a reserved range is accepted / model addresses are reported as physical / no guard frame between regions.
+plant_mem_overlap_ok = []
+plant_mem_identity = []
+plant_mem_no_guard = []
+# DISPATCH-1 (the kernel gate): every task resolves in the first task's CSpace / the depth bound is dropped / the kind check is dropped / the rights check is dropped / an unserved selector answers OK.
+plant_gate_wrong_root = []
+# PROOF plants of the submission ring (ASYNC-RING; never shipped): `tests/ring.rs` must go RED on each. The `synthyrion_ring/..` ones are the pure core's own plants forwarded.
+plant_ring_wrong_caller = []
+plant_ring_wrong_owner = []
+plant_ring_ok_all = []
+plant_ring_unmasked = ["synthyrion_ring/plant_ring_unmasked"]
+plant_ring_pending_unbounded = ["synthyrion_ring/plant_ring_pending_unbounded"]
+plant_ring_budget_unenforced = ["synthyrion_ring/plant_ring_budget_unenforced"]
+plant_ring_lost_completion = ["synthyrion_ring/plant_ring_lost_completion"]
+plant_ring_cq_overwrite = ["synthyrion_ring/plant_ring_cq_overwrite"]
+plant_ring_link_ignored = ["synthyrion_ring/plant_ring_link_ignored"]
+plant_ring_ineligible_ok = ["synthyrion_ring/plant_ring_ineligible_ok"]
+plant_ring_heavy_uncapped = ["synthyrion_ring/plant_ring_heavy_uncapped"]
+plant_ring_heavy_as_light = ["synthyrion_ring/plant_ring_heavy_as_light"]
+plant_gate_heavy_as_light = []
+plant_gate_light_serves_heavy = []
+plant_would_split_ignores_live = []
+plant_r15_recover_partial = []
+plant_r15_recover_uncounted = []
+plant_gate_irq_args_swapped = []
+plant_gate_irq_ack_is_clear = []
+plant_gate_irq_revoke_wrong_line = []
+plant_gate_irq_empty_is_denied = []
+plant_gate_depth_unchecked = []
+plant_gate_no_kind_check = []
+plant_gate_rights_unchecked = []
+plant_gate_unwired_ok = []
+plant_gate_wrong_arm = []
+# DISPATCH-1 TCB family (PROOF ONLY, never shipped): the tcb_suspend..tcb_configure selectors are dropped from the dispatcher.
+plant_gate_tcb_dropped = []
+plant_gate_driver_dropped = []
+plant_gate_driver_norights = []
+# PLANT (never shipped): the IO-space and I/O-port rows 93-98 and 110-113 fall through to NOT_WIRED (tests/gate_io.rs convicts it).
+plant_gate_io_dropped = []
+plant_cs_attach_iommu_noop = []
+# DISPATCH-1 CNode rows (PROOF ONLY): cnode_install_initial through the gate no longer refuses a reserved authority object.
+plant_gate_install_reserved = []
+# DISPATCH-1 (PROOF ONLY): the TCB family answers INVALID where the table says DENIED for a capability of the wrong kind.
+plant_gate_wrong_refusal = []
+# DISPATCH-1 2b: every task shares ONE reply slot (a task that never received can answer another's call).
+plant_gate_reply_shared = []
+# IPC-GATE-STATE-1: every gate-state update leaks a 64 B heap block (tests/gate_state_in_frame.rs goes RED); the codec drops the word a signal handed a waiting task (taskxgate.rs round trip goes RED)
+plant_gate_state_heap = []
+plant_taskxgate_wait_word_dropped = []
+# FILE-GRANTS-STATE-1: every file-grant install leaks a 64 B heap block (tests/file_grants_in_frame.rs goes RED); the codec drops a slot file id (taskxgrants.rs round trip goes RED)
+plant_file_grants_heap = []
+plant_taskxgrants_file_dropped = []
+plant_reply_wrong_row = []
+# REPLIES-LINK-1 plants: a reply completion that does not unlink its slot from the receiver's owed list / one that leaves the next slot's prev pointing at the removed slot
+plant_reply_unlink_missed = []
+plant_reply_dangling_prev = []
+# RETIRE-QUEUE-1 plant: a stranded fault-report caller is retired INLINE from the owed step (nested retire_task, depth > 1) instead of being queued
+plant_retire_inline = []
+# DISPATCH-1 capability transfer: capabilities travel without GRANT on the endpoint / the copy is detached from the derivation tree (revoking the source misses it) / an occupied receive slot is overwritten.
+plant_xfer_no_grant_check = []
+plant_xfer_not_child = []
+plant_xfer_overwrite = []
+plant_cs_path_rights_unchecked = []
+plant_cs_untyped_copy_with_children = []
+# RETYPE-RIGHTS-CEILING-1: a retyped object's capability gets the kind's fixed rights whole instead of the intersection with the untyped capability's rights.
+plant_retype_no_ceiling = []
+plant_heap1_resolve_by_location = []
+plant_cap_heal_disabled = []
+plant_cap_delete_drops_children = []
+plant_cap_retype_wrong_slot = []
+plant_link_edit_no_preflight = []
+plant_delete_ignores_edit = []
+plant_install_ignores_append = []
+# HEAP-C unit 2b: the region bookkeeping ring (cspace/bornring.rs). Each is a planted fault that its named test must convict.
+plant_born_cell_unchecked = []
+plant_born_insert_half = []
+plant_born_remove_keeps_cell = []
+plant_born_sole_wrong = []
+plant_born_ring_unchecked = []
+plant_born_move_keeps_old = []
+plant_born_alloc = []
+plant_boot_install_unchecked = []
+plant_move_keeps_orphan = []
+plant_revoke_absent_done = []
+plant_attach_after_records = []
+plant_locator_unchecked = []
+plant_slot_unbounded = []
+plant_stamp_unchecked = []
+plant_cnode_dirty_kept = []
+plant_contain_resorts_ring = []
+# SELFHEAL-LISTFREE plant: the containment job never withdraws the subtree (tests/selfheal_contain_listfree.rs must go RED)
+plant_contain_no_cascade = []
+plant_locator_overlaps_rights = []
+plant_gate_lookup_allocates = []
+plant_descendants_count_allocates = []
+plant_descendants_incomplete_dropped = []
+plant_cnode_frames_reclaimed_early = []
+plant_cnode_hdr_idx_early = []
+plant_cnode_hdr_rollback_leaks = []
+plant_cap_move_keeps_old_ref = []
+plant_xfer_reply_no_grant = []
+plant_xfer_reply_drops = []
+plant_notif_wait_no_read_check = []
+plant_notif_wait_lost_word = []
+plant_notif_bind_no_write_check = []
+# DISPATCH-1 (3/n) the page walk behind UserMem: it accepts every range without walking / it does not require the USER bit.
+plant_userwalk_skip = []
+plant_pvtime_row_understated = []
+plant_userwalk_ignore_user_bit = []
+# SCHED-DOMAIN-1 at boot: the boot does not arm domain isolation / does not refuse an unprotected start.
+plant_boot_unarmed = []
+plant_boot_unprotected_ok = []
+# PROOF plants of the B13 objects (never shipped): `tests/b13_objects.rs` must go RED on each. The first four are the decision plants of `synthyrion_vmm` forwarded to the kernel.
+plant_asid_noflush_on_reuse = ["synthyrion_vmm/plant_asid_noflush_on_reuse"]
+plant_asid_no_unmap_invalidate = ["synthyrion_vmm/plant_asid_no_unmap_invalidate"]
+plant_big_retype_unaligned = ["synthyrion_vmm/plant_big_retype_unaligned"]
+plant_cache_range_unchecked = ["synthyrion_vmm/plant_cache_range_unchecked"]
+plant_big_overlap_ok = ["synthyrion_vmm/plant_big_overlap_ok"]
+plant_big_frozen_overlap_ok = ["synthyrion_vmm/plant_big_frozen_overlap_ok"]
+plant_big_map_nocheck = []
+plant_unmap_leaves_mapping = []
+plant_unmap_noinval = []
+plant_big_pad_uncharged = []
+plant_asid_pool_delete_keeps = []
+plant_asid_pool_delete_noflush = []
+plant_asid_ranges_overlap = []
+plant_asid_dispose_keeps = []
+plant_asid_control_unchecked = []
+plant_asid_control_twice = []
+plant_asid_remove_unguarded = []
+plant_rv_scrub_missing = []
+plant_rv_drop_noscrub = []
+plant_rv_record_heap_copy = []
+plant_rv_state_on_heap = []
+plant_imported_heap_set = []
+plant_imported_mark_dropped = []
+plant_asid_spaces_unbounded = []
+plant_vs_assign_kernel_root = []
+plant_vs_pool_make_nocontrol = []
+plant_cache_exec_before_check = []
+plant_cache_cap_missing = []
+plant_cache_unify_flushes = []
+plant_gate_asid_dropped = []
+plant_gate_f8_dropped = []
+plant_gate_f8_lookup = []
+# row 87 map_frame (F27a U8-2) plants: the row falls through to NOT_WIRED; write + execute is not refused by name at the gate
+plant_gate_mapframe_dropped = []
+plant_gate_mapframe_wx = []
+plant_asid_generation_saturates = ["synthyrion_vmm/plant_asid_generation_saturates"]
+plant_asid_pool_shares_id = []
+plant_asid_dispose_noflush = []
+plant_tlb_queue_overflow_drops = []
+plant_tlb_syscall_unmap_unrecorded = []
+plant_tlb_syscall_unmap_drops_one = []
+plant_tlb_frame_delete_unrecorded = []
+plant_tlb_frame_unmap_unrecorded = []
+plant_large_maps_unrecorded = []
+plant_space_switch_stale_pcid = []
+# PROOF plants of the VCPU/EPT objects (never shipped): `tests/vcpu.rs` must go RED on each.
+plant_hv_noframecheck = []
+plant_hv_noperm = []
+plant_reply_epoch_leak = []
+plant_hv_large_noalign = []
+plant_hv_wx_noauth = []
+plant_hv_wx_noright = []
+plant_hv_rebind = []
+plant_hv_retype_nodestroy = []
+# F6/F7-f plants (never shipped): `tests/f7_retype_only.rs` must go RED on each.
+plant_f7_iospace_unsealed = []
+plant_f7_iospace_nodestroy = []
+plant_f7_ept_unsealed = []
+plant_f7_ept_nodestroy = []
+plant_f7_vcpu_unsealed = []
+plant_hv_bind_noauth = []
+# F25d: revoking the untyped leaves a RISC-V VCPU alive (tests/vcpu_rv_retype.rs)
+plant_rv_retype_nodestroy = []
+# F25d: the gate's retype no longer maps family word 3 to a RISC-V VCPU (tests/gate_virt.rs)
+plant_rv_retype_family_dropped = []
+# F25d ring-3 gate rows of the RISC-V VCPU (tests/gate_virt.rs): the generic rows treat every VCPU as x86 / the virtual interrupt line word is cut to 2 bits
+plant_gate_rv_dispatch_x86 = []
+plant_gate_rvcpu_line_masked = []
+# F25d: the VS-level CSR image is per HART, not per VCPU (tests/vcpu_rv_vs.rs) / the exit's save is dropped
+plant_rv_vs_shared = []
+plant_rv_vs_not_saved = []
+# F25d: the timer line is never raised / an entry carries another VCPU's virtual-interrupt lines (tests/vcpu_rv_virq.rs)
+plant_rv_virq_no_vstip = []
+plant_rv_virq_wrong_vcpu = []
+plant_hv_inject_noauth = []
+# F22 on RISC-V: an RV64 VCPU can be started without being bound / a READ-only capability can inject a virtual interrupt through hvip. tests/vcpu_rv.rs must go RED on each.
+plant_rv_unbound_start = []
+plant_rv_inject_noauth = []
+plant_hv_inject_novalidate = []
+plant_hv_nmi_noblock = []
+# F22c NMI-window plants (tests/vcpu_nmiwin.rs): a held NMI never asks for its window / an injected NMI does not block the next / the NMI is released at the iret before it ran / no single-step entry
+plant_hv_nmi_nowindow = []
+plant_hv_nmi_noblocktrack = []
+plant_hv_nmi_unblock_at_iret = []
+plant_hv_nmi_nostep = []
+# F27a R5a / R5b plants: an exit is accepted for a VCPU that is not in guest mode; a preemption-timer exit is delivered to the VMM as a fault message
+plant_hv_exit_unbound = []
+plant_hv_preempt_delivers = []
+plant_b24_bind_nonempty = []
+plant_b24_direct_map_ok = []
+plant_b24_unmap_leaves_io = []
+plant_b24_destroy_keeps_io = []
+plant_gate_virt_nokind = []
+plant_gate_taskcfg_norights = []
+plant_gate_taskcfg_noobject = []
+plant_vspace_shares_root = []
+plant_vspace_no_split_check = []
+plant_vspace_map_kernel_space = []
+plant_vspace_freeze_noop = []
+plant_vspace_wx = []
+plant_vspace_exec_noauth = []
+plant_vspace_table_uncharged = []
+plant_vspace_table_unowned = []
+# F24 plants (lane f24_plants, 2026-11-04): `plant_noroot_map` -- a frame capability is looked up in ANY task's CSpace when the caller's own does not hold it (row 143 and cs_map_frame);
+# `plant_kheap_backing` -- a frame of a memory-backed kernel is reported at an address in the kernel HEAP instead of the untyped region it was retyped from.
+plant_noroot_map = []
+# F7 space birth (lane f7_space_birth): `plant_space_heap_born` -- a charged path does not declare its tree (the census sees it heap-born); `plant_space_place_unsealed` -- a task can be placed into an uncharged box root after the object-creation seal.
+plant_table_window_required_ignored = []
+plant_sidecar_uncharged = []
+plant_h3_walk_skips_damaged = []
+plant_charged_half_missing = []
+plant_charged_half_user_accessible = []
+plant_charged_ro_leaf_writable = []
+plant_sidecar_addr_dropped = []
+plant_window_unchecked = []
+plant_attach_does_not_require = []
+plant_window_gets_model_addresses = []
+plant_xlate_off_by_one = ["synthyrion_vmm/plant_xlate_off_by_one"]
+plant_charged_read_unchecked = ["synthyrion_vmm/plant_charged_read_unchecked"]
+plant_space_heap_born = []
+plant_space_place_unsealed = []
+# F24 bootinfo image (version 2): `plant_boot_image_unvalidated` -- the image descriptor is not validated (boot and BootInfo::validate); `plant_boot_image_dropped` -- decode throws the descriptor away.
+plant_boot_image_unvalidated = []
+plant_boot_image_dropped = []
+# F24 child code: an EXECUTABLE map also gets the writable bit (W^X broken at the leaf).
+plant_childcode_wx = []
+plant_kheap_backing = []
+plant_dispatch_stale_cr3 = []
+plant_vspace_table_death_keeps_space = []
+plant_boot_space_noauth = []
+plant_kernel_half_user_ok = []
+plant_half_uncapped = []
+plant_root_cap_unchecked = []
+plant_hv_cap_precheck_dropped = []
+plant_dispose_keeps_rootrec = []
+plant_sidecar_outlives_tree = []
+# TASKSIDE-INDEX-1 PLANT (never shipped): a full bounded index overwrites its last record instead of refusing; bidx_tests convicts it.
+plant_bidx_cap_unchecked = []
+plant_epoch_host_dup = []
+plant_dispatch_unverified = []
+plant_legacy_map_charged_ok = []
+plant_revoke_descent_unbounded = []
+plant_charged_forever = []
+plant_image_pages_unchecked = []
+plant_gate_virt_norights = []
+plant_gate_virt_norights_gate = []
+plant_hv_kernel_norights = []
+plant_gate_virt_truncate = []
+# F22 (ARM) ring-3 PLANTS: tests/gate_virq.rs
+plant_gate_virq_truncate = []
+plant_gate_vcpu_family_any = []
+# F22a/F22b ring-3 EPT / NPT creation (gate selector 136): the hypervisor authority is not required / the family word is cut to its low bit. tests/gate_virt.rs must go RED on each.
+plant_gate_virt_ept_noauth = []
+plant_gate_virt_family_masked = []
+plant_gate_virt_family_arm_is_vmx = []
+plant_hv_npt_anyperm = ["hypervisor/plant_npt_any_perm"]
+# F22b / F22c (ARM) PLANTS (proofs only): tests/stage2_arm.rs
+plant_hv_arm_anyperm = ["hypervisor/plant_s2_any_perm"]
+plant_hv_virq_noauth = []
+plant_hv_virq_anybackend = []
+plant_hv_virq_norange = []
+plant_hv_virq_overtake = []
+plant_hv_virq_order = []
+plant_hv_bind_nobackend = []
+plant_hv_ept_vcpu_alive = []
+plant_hv_svm_native = []
+plant_hv_noinjectgate = []
+plant_taskcfg_stale_unserved = []
+# F27A-NEXT unit A (the gate's receive is atomic): each skips ONE undo step of a failed record write; `tests/gate_receive_atomic.rs` convicts each by name.
+plant_unreceive_skips_inbox = []
+plant_unreceive_skips_sent = []
+plant_unreceive_skips_signal = []
+plant_unreceive_skips_fault = []
+plant_unreceive_skips_xfer = []
+plant_unreceive_skips_reply = []
+plant_unreceive_skips_uninstall = []
+plant_unreceive_front_in_frame_skipped = []
+plant_uninstall_refused = []
+# POLISH-1: the undo of a failed receive deletes its copies with the full delete_ids (and its drain) again; `cspace::polish_tests` convicts it.
+plant_uninstall_drains = []
+# POLISH-1: `drain_few` (the allocation-path / tick drain) stops after its first round; `cspace::polish_tests` convicts it.
+plant_drain_few_one_round = []
+plant_retype_objects_rows_understated = []
+plant_retype_mapchain_rows_understated = []
+plant_map_drop_guard_arena = []
+plant_retype_shared_rows_understated = []
+plant_map_putback_skipped = []
+plant_map_unwind_one_short = []
+plant_mapanon_rows_understated = []
+plant_leaf_rows_understated = []
+plant_map_rec_count_unchecked = []
+plant_io_sweep_one_short = []
+plant_unmap_pages_unchecked = []
+plant_sidecar_owns_table = []
+plant_sidecar_payload_ignored = []
+plant_sidecar_io_ignored = []
+plant_leftover_tail_unreclaimed = []
+plant_io_mark_kept = []
+plant_carve_ignores_io_mark = []
+plant_defer_heal_skips_containment = []
+plant_reap_skips_drain = []
+plant_drain_one_destroy = []
+plant_born_unit_unbounded_answer = []
+plant_revoke_round_unbounded = []
+plant_drain_round_unbounded = []
+plant_r14_mirror_row_understated = []
+plant_leaf_skip_off_by_one = ["synthyrion_vmm/plant_leaf_skip_off_by_one"]
+plant_leaf_passes_ignored = ["synthyrion_vmm/plant_leaf_passes_ignored"]
+
+[lib]
+name = "microkernel"

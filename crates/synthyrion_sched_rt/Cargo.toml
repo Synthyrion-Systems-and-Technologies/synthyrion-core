@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_sched_rt"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS hard real-time scheduler — rate-monotonic and EDF with offline schedulability proofs, priority inheritance, and WCET enforcement (safe Rust)."
+
+[features]
+# a planted fault, never shipped: `Refills::available` treats an entry released exactly at `now` as not yet usable (tests/available_loop.rs goes RED)
+plant_f29_available_strict = []
+# a planted fault, never shipped: tests/charge_loop_rows.rs reads the Refills::charge loop rows one lower (it goes RED)
+plant_charge_rows_understated = []
+
+[dependencies]
+
+# 3-tier collaborators (kernel-core primitives compose by value).
+[dev-dependencies]
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+synthyrion_task = { path = "../synthyrion_task" }
+synthyrion_time = { path = "../synthyrion_time" }
+# tier-4: first-party exhaustive proofs of the schedulability tests + scheduling decision.
+synthyrion_verify = { path = "../synthyrion_verify" }

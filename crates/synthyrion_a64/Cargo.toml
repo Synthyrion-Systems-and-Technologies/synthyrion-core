@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_a64"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS aarch64 architecture ENCODINGS (ANY-DEVICE-1): ESR_ELx exception-class decode, stage-1 4 KiB-granule translation descriptors, MAIR/TCR/SCTLR values, SPSR modes and PSCI function ids. Facts from the Arm Architecture Reference Manual and the Arm PSCI specification. Safe, no_std, no dependencies; the system-register writes live in the boot root."
+
+[dependencies]
+
+[features]
+# PROOF ONLY (never shipped): decode_iar misclassifies the spurious id; tests/gic.rs must go RED.
+plant_gic_wrong = []
+# PROOF ONLY: decode_abort reports a write as a read; tests/abort.rs must go RED.
+plant_abort_wrong = []
+# PROOF ONLY: user_attrs makes a user data page executable at EL0; tests/user.rs must go RED.
+plant_user_attrs_wrong = []

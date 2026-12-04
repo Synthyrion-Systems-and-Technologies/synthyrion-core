@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vaultsvc"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS - the key-vault SERVICE for the microkernel's VaultOp syscall (B0-3, lane SEL4-EQUIV, 2026-10-20). The kernel no longer links keyvault (its ML-DSA-87 verifier and access log were about 2,700 lines of the kernel's closure); it holds a `VaultService` trait object, and this crate implements it over `keyvault::Vault` with the per-task grants, the key handle and the evidence-kind choice that used to live in the kernel. no_std + alloc, forbid(unsafe_code)."
+
+[dependencies]
+microkernel = { path = "../microkernel", features = ["host-emu", "vault-host"] , package = "synthyrion_microkernel"}
+keyvault = { path = "../keyvault" , package = "synthyrion_keyvault"}
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }

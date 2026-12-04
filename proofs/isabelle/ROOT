@@ -1,0 +1,132 @@
+(* SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5 *)
+(* Copyright 2026 Synthyrion Systems and Technologies *)
+chapter SYNTHYRION
+
+session SYNTHYRION_Core = HOL +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_State
+    Synthyrion_Cap
+    Synthyrion_CapOps
+    Synthyrion_Retype
+    Synthyrion_Sched
+    Synthyrion_Ipc
+    Synthyrion_Step
+    Synthyrion_Policy
+    Synthyrion_Integrity
+    Synthyrion_IntegrityIpc
+    Synthyrion_IntegrityOps
+    Synthyrion_IntegrityOps2
+    Synthyrion_IntegrityTop
+    Synthyrion_Rushby
+    Synthyrion_RushbyInv
+    Synthyrion_Init
+    Synthyrion_InitExample
+    Synthyrion_Chain
+    Synthyrion_NIDefs
+    Synthyrion_NISched
+    Synthyrion_NISched2
+    Synthyrion_NISignal
+    Synthyrion_NISignal2
+    Synthyrion_NIIpc
+    Synthyrion_NIIpc2
+    Synthyrion_NIIpc3
+    Synthyrion_NI
+    Synthyrion_NIExample
+    Synthyrion_IpcInv
+    Synthyrion_IpcInv2
+    Synthyrion_IpcInv3
+    Synthyrion_NICdt
+    Synthyrion_NICap
+    Synthyrion_NICap2
+    Synthyrion_NICap3
+    Synthyrion_NICap4
+    Synthyrion_NICap5
+    Synthyrion_NICap6
+    Synthyrion_NI2
+    Synthyrion_NI2Example
+    Synthyrion_CapMono
+    Synthyrion_CapPost
+    Synthyrion_CapMove
+    Synthyrion_CapLookup
+    Synthyrion_CapXfer
+    Synthyrion_CapFinal
+    Synthyrion_CapFinal2
+
+session SYNTHYRION_NI3 in "ni3" = SYNTHYRION_Core +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_NI3
+    Synthyrion_NI3Example
+    Synthyrion_SchedInv
+
+session SYNTHYRION_CSpaceK in "cspacek" = HOL +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_CSpaceK
+
+session SYNTHYRION_InboxK in "inboxk" = HOL +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_InboxK
+    Synthyrion_InboxKExit
+    Synthyrion_NtfnK
+    Synthyrion_IrqK
+    Synthyrion_IntegK
+    Synthyrion_NIK
+    Synthyrion_CallK
+    Synthyrion_NINtfnK
+    Synthyrion_ComposeK
+    Synthyrion_NICompK
+    Synthyrion_ReplyRecvK
+
+session SYNTHYRION_CSpaceRetype in "cspacer" = SYNTHYRION_CSpaceK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_CSpaceRetype
+
+session SYNTHYRION_CSpaceKX in "cspacekx" = SYNTHYRION_CSpaceK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_CSpaceKX
+
+session SYNTHYRION_CSpaceKPre in "cspacekp" = SYNTHYRION_CSpaceK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_CSpaceKPre
+
+session SYNTHYRION_CSpaceKSlot in "cspacekj" = SYNTHYRION_CSpaceK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_CSpaceKSlot
+
+session SYNTHYRION_NICallK in "nicallk" = SYNTHYRION_InboxK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_NICallK
+
+session SYNTHYRION_NICompCK in "nicompck" = SYNTHYRION_NICallK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_ComposeCK
+    Synthyrion_NICompCK
+
+session SYNTHYRION_NIExitCK in "niexitck" = SYNTHYRION_NICompCK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_NIExitCK
+
+session SYNTHYRION_NIIrqK in "niirqck" = SYNTHYRION_NIExitCK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_NIIrqK
+
+session SYNTHYRION_NICapXK in "nicapxk" = SYNTHYRION_NIIrqK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_NICapXK
+
+session SYNTHYRION_NIScK in "niscck" = SYNTHYRION_NICapXK +
+  options [document = false, timeout = 3600]
+  theories
+    Synthyrion_NIScK

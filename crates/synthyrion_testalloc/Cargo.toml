@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_testalloc"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — THE COUNTING ALLOCATOR ENGINE for test builds. 'This path does not allocate' is currently an assertion nobody can check; this makes it a measurement that can go red. Counts allocations, deallocations, bytes and peak live bytes PER THREAD — never process-wide — because `cargo test` runs `#[test]` functions concurrently and a process-global counter measures whatever the other thread happened to be doing, which is a measurement that cannot fail. An uninstalled process reports DID NOT RUN and never zero allocations, so a forgotten shim cannot read as proof of a non-allocating path. Q13 WAS RULED ON 2026-08-17 — declare, then migrate — and this description previously said two things that are now false, corrected here rather than left to be read as current. (1) It said the crate is `#![forbid(unsafe_code)]` and the shim is NOT in it. The shim IS in it, in src/shim.rs, five `unsafe` sites and nothing else; `UNSAFE_ALLOWED` in tools/synthyrion_suitectl/src/main.rs gained `synthyrion_testalloc`, and the root is `#![deny(unsafe_code)]` with one visible `#[allow]` on that module — `forbid` cannot be overridden by any `allow`, so a crate holding one declared boundary site cannot use it. The engine below the shim still compiles ZERO `unsafe`. (2) It said synthyrion_fs_fat, synthyrion_netboot and synthyrion_storage carried a BYTE-FOR-BYTE IDENTICAL copy. MEASURED FALSE on 2026-08-17: three different digests, and synthyrion_netboot's carried a cumulative-bytes counter the other two lacked, because the receiver's heap is a bump allocator that never frees — a migration that had believed the claim would have silently deleted the only figure its headroom assertion reads. Both copies' figures survive here: `Counts::peak_live_bytes` is the siblings' PEAK, `Counts::bytes_allocated` is netboot's TOTAL. All three now install this one shim and hold no `unsafe`, taking the `unsafe` check from 21 NEW blocking findings to 6. WHERE that unsafe may live is no longer prose: checks/unsafe_confinement.rs declares (crate, file, site count) for every allowlisted crate and goes red on a file that is not declared, a count that drifts either way, a grant with no declaration, or a declaration whose grant was revoked. Zero external dependencies."
+
+[dependencies]
+
+[dev-dependencies]

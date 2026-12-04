@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_drv_net"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS virtio-net header + TX/RX frame-queue model (the safe logic of a virtio network driver; DMA/virtqueue doorbell is unsafe, lives in synthyrion_hal). Safe Rust."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_netdev = { path = "../synthyrion_netdev" }
+synthyrion_net = { path = "../synthyrion_net" }
+synthyrion_verify = { path = "../synthyrion_verify" }
+
+[lib]
+name = "drv_net"

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_btab"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- BTab: a FIXED-CAPACITY sorted map (and BSet, a sorted set) with NO allocation after creation. Backed by an inline array, sorted by key, binary search (O(log n)) for lookups and an explicit shift (O(n)) for insert and remove; every loop has a bound stated in the source (N, or floor(log2 N) + 1), so a worst-case execution time can be derived from the capacity alone. Insert of a new key into a full table is REFUSED with a named error that hands the key and value back; nothing grows, nothing panics. no_std, forbid(unsafe_code), no dependencies. Built for the kernel's tables (F29 WCET): the alloc collections it replaces allocate on insert and have no worst case."
+
+[dependencies]

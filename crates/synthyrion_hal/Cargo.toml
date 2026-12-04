@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_hal"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS Hardware Abstraction Layer — the ONLY crate permitted `unsafe`; audited + contract-documented."
+
+[dependencies]
+synthyrion_hal_arch = { path = "../synthyrion_hal_arch" } # IDT/GDT descriptor ENCODING (safe); the actual lgdt/lidt live here.
+drv_net = { path = "../drv_net", optional = true , package = "synthyrion_drv_net"}     # the SAFE virtio-net protocol; this crate supplies its port-I/O transport + DMA arenas.
+synthyrion_pci = { path = "../synthyrion_pci" }   # SAFE PCI config-address math; this crate supplies the 0xCF8/0xCFC cycles + BAR/capability walk.
+synthyrion_tpm = { path = "../synthyrion_tpm" }  # the TPM 2.0 TIS protocol + state machine (forbid(unsafe_code)); this crate supplies its ONE MMIO transport.
+synthyrion_smp = { path = "../synthyrion_smp" }  # N-SMT: the VM-entry SMT gate decision (`synthyrion_smp::vmentry::vm_smt_gate`, forbid(unsafe_code), no dependencies); this crate reads CPUID and asks it before ANY guest entry.
+drv_mouse = { path = "../drv_mouse", optional = true , package = "synthyrion_drv_mouse"} # the SAFE i8042 controller sequencer + PS/2 packet decoder; this crate supplies its 0x60/0x64 port ops.
+hypervisor = { path = "../hypervisor" , package = "synthyrion_hypervisor"} # pure VMX/VMCS bit logic (revision ID, control resolution); this crate executes the instructions it gates.
+# x86-64 4-level paging LOGIC (forbid(unsafe_code), zero runtime deps). This crate performs the walk
+# -- volatile reads of live paging-structure frames -- and `synthyrion_vmm::effective_perms` decides what
+# the walk PERMITS. Deliberately split: combining the levels is arithmetic that must be unit-tested
+# on the host, and the AND-down-the-walk rule is exactly where a permission check gets it wrong.
+# No cycle: synthyrion_vmm has no dependencies at all. No link-budget cost either -- `kernel` already
+# depends on it, so it is in both kernel_legacy's and boot_uefi's graphs already.
+synthyrion_vmm = { path = "../synthyrion_vmm" }
+# HEAP-1: the allocator's decision core (forbid(unsafe_code), zero dependencies); `kalloc.rs` is its pointer half.
+synthyrion_heap = { path = "../synthyrion_heap" }
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_pmm = { path = "../synthyrion_pmm" }
+
+[features]
+# KERNEL-CORE-1 (release image): the NIC/GPU/mouse transports live behind `drivers`. ON by default, so every existing image is byte-for-byte what it was; the lean release
+# loader depends on this crate with `default-features = false` and so links neither drv_net nor drv_mouse.
+default = ["drivers"]
+drivers = ["dep:drv_net", "dep:drv_mouse"]
+# LEGACY-SYSCALL-DEPTH-1 PLANT (never shipped): the ring-3 entry no longer refuses a kernel stack below RING3_MIN_KSTACK_BYTES, so a proof can show the refusal is what stops the 2 KiB entry.
+plant_ring3_stack_check_off = []
+# DRIVER-USERMAP-LAYOUT-1 PLANT (never shipped): a ring-3 launch marks only the listed symbols' spans, not the image's read-only extent (the old behaviour: a callee nobody listed is reachable only by layout luck).
+plant_ring3_extent_listed_only = []
+# DISPATCH-1 3f (never shipped): run_ring3_gate does NOT split the 2 MiB leaves it marks, so U/S opens the whole leaf (a page of the kernel next to the program becomes reachable).
+plant_gate_nosplit = []
+plant_gate_driver_allowall = []
+# F21-G2 (never shipped): the AArch64 cache walk stops one line short, so the last line of a range is never maintained; the cache scene counts the instructions it issued and goes RED.
+plant_a64_cache_walk_short = []
+plant_arm_unify_skips_clean = ["synthyrion_vmm/plant_arm_unify_skips_clean"]
+plant_arm_flush_is_clean_only = ["synthyrion_vmm/plant_arm_flush_is_clean_only"]
+plant_arm_dline_from_iline = ["synthyrion_vmm/plant_arm_dline_from_iline"]
+# F27a SMP P2b (never shipped): `vmx_vcpu_run_smp` skips the VMPTRLD when switching to the AP, so the AP's VMWRITEs and VMRESUME act on the BSP's VMCS (VM-visible: the AP never runs its code).
+plant_smp_wrong_vmcs = []
+# F27a SMP P2c (never shipped): `vmx_vcpu_run_smp` honours a second start of the running AP (rebuilds its VMCS: the AP restarts mid-boot); the scene's duplicate start must convict it.
+plant_smp_double_start = []
+# F27a SMP idle (never shipped): `vmx_vcpu_run_smp` ignores the park request of a HLT and resumes the CPU at once (the scene's parks count convicts it).
+plant_smp_no_park = []
+# F27a SMP TSC (never shipped): `vmx_vcpu_run_smp` does not write the TSC offset, so the guest reads the host's TSC (the scene's sleep measurement and clocksource check convict it).
+plant_smp_no_tsc_offset = []
+# F27a SMP virtual TSC (OFF by default, follow-up unit): RDTSC exiting + the TSC offset, so the guest TSC is the VMM's virtual clock. Without it the guest reads the host TSC, as before.
+smp_virtual_tsc = []
+# F27a SMP FPU PLANT (never shipped): the two virtual CPUs share the physical x87/SSE registers (no per-CPU FXSAVE image switch).
+plant_smp_no_fpu_switch = []
+# ARC-KERN-031 G-HOOK PLANT (never shipped): the run loops report the mitigation hook ready and never call it (a bypass); the Linux scene plan-versus-issued check must FAIL.
+plant_vm_hook_bypassed = []
+plant_tsc_not_trapped = []
+plant_tsc_loop_not_trapped = []
+plant_rdtsc_not_intercepted = ["hypervisor/plant_rdtsc_not_intercepted"]
+plant_spec2_exit_dyn_call = []
+plant_spec2_sys_skip_entry = []
+plant_spec2_sys_late_entry = []
+plant_spec2_force_eibrs = ["synthyrion_smp/plant_spec2_force_eibrs"]
+plant_spec2_idt_skip_one = []
+plant_spec2_idt_indirect = []
+plant_spec2_idt_unlisted = []
+spec2_sys_readback = []
+spec2_sys_assume_ibrs_all = []
+plant_spec2_skip_ibrs = ["synthyrion_smp/plant_spec2_skip_ibrs"]
+plant_spec2_skip_restore = ["synthyrion_smp/plant_spec2_skip_restore"]
+plant_spec2_skip_rsb = ["synthyrion_smp/plant_spec2_skip_rsb"]
+plant_spec2_skip_ssbd = ["synthyrion_smp/plant_spec2_skip_ssbd"]
+plant_spec2_ssbd_wrong_bit = ["synthyrion_smp/plant_spec2_ssbd_wrong_bit"]
+plant_spec2_skip_bhi = ["synthyrion_smp/plant_spec2_skip_bhi"]
+# F27a lost-interrupt PLANT (never shipped): every 61st injecting entry of the BSP (both VMX run loops) has its VM-entry interruption-information field cleared after the kernel's decision was applied:
+# the hardware is handed no event. The deterministic form of the loss the two-CPU Linux scene saw about one run in twenty; the scene's injection audit must recover each one.
+plant_smp_drop_injection = []

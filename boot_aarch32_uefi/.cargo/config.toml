@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# AArch32 UEFI: rustc has NO ARM-32 UEFI target and no standard library for any ARM-32 target is installed here (this lane may not download), so the loader is a Thumb-2 PE/COFF
+# application built for the tier-3 target `thumbv7a-pc-windows-msvc` (a PE for machine ARMNT, which is what 32-bit ARM UEFI runs), linked by rust-lld as `lld-link` with the UEFI
+# subsystem and entry, and core + compiler_builtins BUILT from the stable toolchain's `rust-src`, offline. build-std is a `-Z` feature, which stable cargo only accepts with
+# RUSTC_BOOTSTRAP=1: `b18_uefi_proof.py` sets it. (A custom target spec was tried first: with soft float LLVM refuses a library call in compiler_builtins on the Windows triple;
+# the stock target's hard-float ABI is harmless here because the loader does no floating point.)
+#
+# WARNINGS-1 (2026-11-14): the loader must be built with VFP/NEON OFF (the firmware has not enabled them when it starts us: one FP instruction is an undefined-instruction trap, measured). That used to be
+# `-C target-feature=-vfp2,-vfp3,-vfp4,-fp-armv8,-neon,-fp16,-d32`, and rustc warns on every one of those unstable names. The same feature set is now stated in the TARGET SPEC `thumbv7a-uefi-nofp.json`
+# (the stock `thumbv7a-pc-windows-msvc` spec with `features` = those minus-features and nothing else changed), so there is no `-C target-feature` flag; the image bytes are compared against the old build.
+[build]
+target = "thumbv7a-uefi-nofp.json"
+
+[unstable]
+build-std = ["core", "compiler_builtins"]
+build-std-features = ["compiler-builtins-mem"]
+json-target-spec = true # the custom target spec above (WARNINGS-1)
+
+[target.thumbv7a-uefi-nofp]
+linker = "rust-lld"
+rustflags = [
+    "-C", "linker-flavor=lld-link",
+    "-C", "link-arg=/entry:efi_main",
+    "-C", "link-arg=/subsystem:efi_application",
+    "-C", "link-arg=/machine:arm",
+    "-C", "link-arg=/nodefaultlib",
+    "-C", "link-arg=/align:4096",
+    "-C", "target-cpu=cortex-a15", # Thumb-2 hardware divide (the Windows triple has no software divide helper worth linking)
+]

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_mkmodel"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the MULTIKERNEL protocol model (B15; docs/kernel/SYNTHYRION_MULTIKERNEL_DESIGN.md): per-pair message rings and the ownership hand-off (offer, accept, commit with a compare-and-set on the owner/epoch record), with node crash and reclaim, explored EXHAUSTIVELY to a printed bound. Invariants: no double ownership (I2/I3), no stale epoch acted on (S1), ordered at-most-once no-loss delivery (D1). Seeded bugs (the plants) each produce a counter-example trace. std, no unsafe."
+
+[dependencies]

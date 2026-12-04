@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[build]
+target = "aarch64-unknown-uefi"

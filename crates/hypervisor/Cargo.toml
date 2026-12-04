@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_hypervisor"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS tier-1 hypervisor façade — second-level address translation that makes enclave RAM unmappable by a guest."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+iommu = { path = "../iommu" , package = "synthyrion_iommu"}
+measured_boot = { path = "../measured_boot" , package = "synthyrion_measured_boot"}
+
+[features]
+# F22b / F22c PLANTS (proofs only, never shipped): each turns exactly the named host test RED.
+# the stage-2 leaf ignores the model's rights and grants read+write (stage2::the_built_tables_agree_with_the_model_on_every_access, leaf_bits_are_the_architectures)
+plant_s2_perm_ignored = []
+# the stage-2 leaf leaves the access flag clear (stage2::leaf_bits_are_the_architectures)
+plant_s2_no_af = []
+# a Device page is encoded Normal write-back (stage2::the_host_callback_redirects_and_can_refuse)
+plant_s2_device_as_normal = []
+# HEAP-1 E4b: the stage-2 / NPT leaf encoders are the ONE place the "no execute-only page" rule lives (the kernel's own capability-call guard was removed as redundant); these drop it
+plant_s2_any_perm = []
+plant_npt_any_perm = []
+# the list-register priority field takes the unshifted priority (vgic::a_pending_list_register_has_the_documented_fields)
+plant_vgic_priority_unshifted = []
+# the placement rule ignores the empty-register bitmap and overwrites live entries (vgic::assignment_uses_only_empty_registers)
+plant_vgic_overwrite_busy = []
+# the EL1 register save drops TPIDR_EL1 / the restore drops VBAR_EL1 (el1state::two_guests_alternating_keep_their_own_el1_registers)
+plant_el1_skip_tpidr = []
+plant_el1_skip_vbar_restore = []
+# the virtual-timer rule: the timer is not masked after it fires (an interrupt storm) / the fire is not injected (the guest never ticks)
+plant_vtimer_no_mask = []
+plant_vtimer_no_inject = []
+# F22 unit 3 (stage-2 blocks): the block type bits are a page's (0b11) / the contiguity proof looks at the first page only / the block's output address is one block too high / a block is always writable
+plant_s2_block_as_page = []
+plant_s2_block_noncontig = []
+plant_s2_block_off_by_page = []
+plant_s2_block_perm_ignored = []
+# F22c NMI-window PLANTS: the Intel NMI-window-exiting bit is never left set (apply::an_intel_nmi_window_sets_bit_22_and_needs_virtual_nmis)
+plant_apply_nmi_window_dropped = []
+# the AMD IRET intercept is never set (apply::an_amd_nmi_window_is_the_iret_intercept_and_the_step_is_the_db_intercept)
+plant_apply_iret_intercept_dropped = []
+# F22c: a VM exit due to a PHYSICAL NMI is not recognised, so the host NMI is swallowed (inject::a_vm_exit_due_to_a_physical_nmi_is_re_raised_to_the_host_and_nothing_else_is)
+plant_host_nmi_swallowed = []
+# PLANT (never shipped): `runloop::enable_preemption_timer` leaves the pin-based control bit clear; the `preempt_timer` tests must go RED.
+plant_preempt_nobit = []
+# ARC-KERN-031 G-PMC plant (never shipped): the run-loop controls do not set RDPMC exiting; conf_budget::c_vmcs_rdpmc_is_intercepted_and_rdtsc_is_the_one_open_timing_item goes RED
+plant_rdpmc_not_intercepted = []
+plant_rdtsc_not_intercepted = []
+# F27a SMP P2 PLANT (never shipped): a real-mode segment's base is the selector, not selector << 4 (the AP would start at the wrong physical address); real_mode tests must go RED.
+plant_real_base_not_shifted = []
+# F27a SMP P2b PLANT (never shipped): `build_vmcs_real_ept` leaves the IA-32e-mode-guest entry control SET (a real-mode entry would fail VM-entry); real_mode_vmcs tests must go RED.
+plant_real_keeps_ia32e = []
+# F27a SMP P2b PLANT (never shipped): `build_vmcs_real_ept` does not virtualise the guest's EFER (the AP's long-mode switch would be lost at its first exit); real_mode_vmcs tests must go RED.
+plant_real_no_efer = []
+# F22c maintenance interrupt: UIE never requested / a maintenance interrupt with nothing to refill is not silenced (maint::tests)
+plant_maint_never_requests = []
+plant_maint_never_silences = []
+
+[lib]
+name = "hypervisor"

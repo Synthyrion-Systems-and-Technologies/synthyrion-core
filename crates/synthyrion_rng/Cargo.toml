@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_rng"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS first-party deterministic PRNG (PCG32) — reproducible pseudo-random numbers for dithering, sampling, procedural content, and test fixtures. Safe Rust, no_std. Proven against reference vectors + range/determinism invariants (tier-4)."
+
+[dependencies]
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# AArch32 bare metal. No `armv7a-none-eabi` standard library is installed (rustup has none for it and this lane may not download), so core, alloc and compiler_builtins are BUILT
+# from the stable toolchain's own `rust-src` component, offline. That is a `-Z` feature, which stable cargo only accepts with RUSTC_BOOTSTRAP=1: `run_qemu.sh` and `b18_proof.py` set it
+# (a measured fact of this port: the toolchain's own source tree, never a crate downloaded from anywhere).
+[build]
+target = "armv7a-none-eabi"
+
+[unstable]
+build-std = ["core", "alloc", "compiler_builtins"]
+build-std-features = ["compiler-builtins-mem"]
+
+[target.armv7a-none-eabi]
+rustflags = [
+    "-C", "link-arg=-Tlink.ld",
+    "-C", "relocation-model=static",
+    "-C", "link-arg=--gc-sections",
+]

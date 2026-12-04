@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_kex"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+# ⚠ This read "hybrid X25519 + ML-KEM-1024 key establishment" until 2026-08-21 — THREE DAYS AFTER
+# the X25519 half was removed from the code by the owner's post-quantum-only ruling of 2026-08-18. A
+# `description` is the one line that travels: `cargo metadata`, CRATE_ATLAS.md and every crate
+# listing quote it without opening the file, so it out-ran the correct doc that already stood inside
+# `src/lib.rs`. In a tree whose absolute rule is NO HYBRIDS, this line asserted that a core crate was
+# one. The superseded text and the argument that went with it are kept verbatim in the module header.
+description = "SYNTHYRION OS — PURE ML-KEM-1024 key establishment, NOT a hybrid (the session secret synthyrion_tls_session/synthyrion_ratchet consume). Zero classical primitives: no X25519, no ECDHE, no hybrid combiner — the X25519 half was removed 2026-08-18 by the post-quantum-only ruling and this description was corrected 2026-08-21. Transcript-binding combiner over SHA-512 truncated to 32 bytes (was SHA3-256 until 2026-08-18). no_std, no unsafe, first-party."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_mlkem = { path = "../synthyrion_mlkem" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_ratchet = { path = "../synthyrion_ratchet" }
+synthyrion_verify = { path = "../synthyrion_verify" }

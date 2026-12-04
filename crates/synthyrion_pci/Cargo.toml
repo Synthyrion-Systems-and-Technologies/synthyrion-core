@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_pci"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS PCI/PCIe enumeration data + config-address math (the config-space I/O itself is unsafe, lives in HAL). Safe Rust."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_driver = { path = "../synthyrion_driver" }
+synthyrion_irq = { path = "../synthyrion_irq" }
+synthyrion_verify = { path = "../synthyrion_verify" }

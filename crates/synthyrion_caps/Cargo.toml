@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_caps"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS capability tokens — the object/rights algebra with monotone attenuation (no_std, no unsafe). Authentication lives in synthyrion_capauth."
+
+[dependencies]
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+# KERNEL-MATH-2 (row V-553): the first-party model checker run over THIS crate. A dev-dependency back onto a crate
+# that depends on this one is the shape microkernel already uses for synthyrion_kmath; it never enters a normal build.
+synthyrion_kmath = { path = "../synthyrion_kmath" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_verify = { path = "../synthyrion_verify" }

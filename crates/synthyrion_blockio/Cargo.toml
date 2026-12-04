@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_blockio"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS block I/O request layer — in-memory RequestQueue with pluggable noop (FIFO) / elevator (sector-sorted, contiguous-merge) schedulers, safe Rust. The concrete device driver lands later in drv_blk."
+
+[dependencies]
+synthyrion_caps = { path = "../synthyrion_caps" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_storage = { path = "../synthyrion_storage" }
+synthyrion_fs_fat = { path = "../synthyrion_fs_fat" }

@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "boot_riscv64"
+version = "0.0.1"
+edition = "2021"
+# ONE shared copy of the scenario generator (KERNEL-FIRST-2: no new duplicates): the same build script `boot_aarch64` uses; it reads `crates/microkernel/tests` relative to the manifest directory, which is the same depth here.
+build = "../boot_aarch64/build.rs"
+license-file = "../LICENSE"
+description = "SYNTHYRION OS RISC-V 64 bring-up image (F25d, SEL4-SUPERSET-2): OpenSBI hands over in S-mode, the image installs a trap vector, programs the timer through SBI, builds Sv39 page tables with W^X and runs the microkernel's own scenarios. Facts from the RISC-V Privileged and SBI specifications and the QEMU `virt` memory map, never ported source. VM evidence only; no RISC-V board."
+
+# Standalone like boot_uefi and boot_aarch64: its own workspace, its own target.
+[workspace]
+
+[[bin]]
+name = "boot_riscv64"
+path = "src/main.rs"
+
+[dependencies]
+synthyrion_crypto = { path = "../crates/synthyrion_crypto" }
+synthyrion_pmm = { path = "../crates/synthyrion_pmm" }
+synthyrion_rv64 = { path = "../crates/synthyrion_rv64" }
+synthyrion_fdt = { path = "../crates/synthyrion_fdt" }
+# the microkernel and what its scenario files import (the scenarios are generated from its tests by build.rs; see src/scen.rs)
+# HEAPROW-INBOX-1c (unit 3): `boot_reserve` = a boot task is born in a frame slot of the kernel's boot-task reserve, never a heap row; every kernel this image builds names its measured reserve (`*_BOOT_TASKS`).
+microkernel = { path = "../crates/microkernel", features = ["vault-host", "host-emu", "boot_reserve"] , package = "synthyrion_microkernel"}
+# F22 on RISC-V (src/rvm.rs): the scene maps guest pages with `hypervisor::Perms`, the type the kernel's `ept_map` takes.
+hypervisor = { path = "../crates/hypervisor" , package = "synthyrion_hypervisor"}
+synthyrion_abi = { path = "../crates/synthyrion_abi" }
+synthyrion_caps = { path = "../crates/synthyrion_caps" }
+synthyrion_capauth = { path = "../crates/synthyrion_capauth" }
+synthyrion_appreg = { path = "../crates/synthyrion_appreg" }
+synthyrion_sandbox = { path = "../crates/synthyrion_sandbox" }
+synthyrion_admit = { path = "../crates/synthyrion_admit", features = ["test_fixture"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"
+# build-std compiles core and alloc under THIS profile; a dev build-std image keeps debug assertions on, which turns the census drop-premise off (CENSUS-P1-SCAN-1). Stated explicitly: this manifest is its own workspace root, so this is the profile that applies.
+debug-assertions = false
+
+[features]
+default = ["scenarios"]
+scenarios = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("plant_arena_too_small", "plant_asid_local_only", "plant_asid_no_shootdown", "plant_asid_pool_clean", "plant_boot_heap_born", "plant_ctx_no_restore", "plant_g_leaf_no_u", "plant_gate_no_cap", "plant_hart_timer_off", "plant_heap_born_late", "plant_hgatp_empty_root", "plant_hvip_not_delegated", "plant_irq_dropped", "plant_live_kind", "plant_lock_noop", "plant_no_rearm", "plant_no_seed", "plant_no_stvec", "plant_no_timer_irq", "plant_plic_no_complete", "plant_plic_no_enable", "plant_pmp_probe_wrong", "plant_rv_hs_irq_masked", "plant_rv_inject_noauth", "plant_rv_sp_clamped", "plant_rv_sptp_not_loaded", "plant_rv_unbound_start", "plant_rv_virq_no_vstip", "plant_rv_virq_wrong_vcpu", "plant_rv_vs_hart", "plant_rv_vstimecmp_hart", "plant_switch_global_fence", "plant_user_asid_zero", "plant_user_boot_hart_only", "plant_user_double_run", "plant_user_sees_kernel", "plant_vs_table_unbacked", "plant_wx"))'] }

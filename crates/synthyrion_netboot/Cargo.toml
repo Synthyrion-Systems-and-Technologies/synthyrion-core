@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_netboot"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — the network-kexec ADMISSION DECISION: is this kernel image allowed to be jumped to? Wire parsing, SHA3-512 integrity, and ML-DSA-87 (FIPS 204) ORIGIN proof against trust anchors that are BAKED INTO THE RUNNING IMAGE and never arrive with the payload. Refusal is the default and every non-Accept verdict is a distinct named variant. no_std (+alloc), no unsafe."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+
+[dev-dependencies]
+# The ONE DECLARED counting-allocator shim (Q13, 2026-08-17). Replaces a local `unsafe impl
+# GlobalAlloc` in tests/allocation_bound.rs; the unsafe now lives once, in a crate on UNSAFE_ALLOWED.
+synthyrion_testalloc = { path = "../synthyrion_testalloc" }

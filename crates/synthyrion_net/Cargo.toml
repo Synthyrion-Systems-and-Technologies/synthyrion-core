@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_net"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS network packet-parsing + checksum foundation — read-only IPv4/TCP/UDP header parsing (big-endian, bounds-checked) + internet checksum (safe Rust)."
+
+[dependencies]
+
+# Tier-2/3 tests compose synthyrion_net upward with the link + transport layers. Dev-dep cycle (synthyrion_udp -> synthyrion_net)
+# is permitted by Cargo for dev-dependencies only.
+[dev-dependencies]
+synthyrion_netdev = { path = "../synthyrion_netdev" }
+# tier-4: first-party exhaustive proofs of the internet/TCP checksums + header round-trips.
+synthyrion_verify = { path = "../synthyrion_verify" }

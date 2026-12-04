@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "boot_aarch64_uefi"
+version = "0.0.1"
+edition = "2021"
+license-file = "../LICENSE"
+description = "SYNTHYRION OS AArch64 UEFI loader (B17, UEFI-ONLY-1): a PE/COFF application EDK2/AAVMF starts on QEMU virt; it places the verified-by-the-boot-test kernel Image at its link address, finds the device tree in the firmware configuration table, exits boot services, cleans the caches, turns the MMU off and jumps to the kernel with x0 = the device tree and x1 = a loader magic. Facts: the UEFI specification (table layouts, memory services) and the Arm ARM; nothing ported."
+
+# Standalone like boot_uefi and boot_aarch64: its own workspace and target.
+[workspace]
+
+[[bin]]
+name = "boot_aarch64_uefi"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"
+
+[features]
+default = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("plant_no_dtb"))'] }

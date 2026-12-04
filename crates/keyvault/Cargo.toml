@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_keyvault"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS Key Vault enclave — API-only key operations (sign/decrypt); keys are never extractable."
+
+[dependencies]
+synthyrion_caps = { path = "../synthyrion_caps" }
+# The vault mints and VERIFIES its own capabilities: a presented cap must carry a valid MAC under this
+# vault's authority before any of its fields are trusted. Closes the field-check-only forgery hole.
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+synthyrion_access_log = { path = "../synthyrion_access_log" }
+# THE ORDERING AUTHORITY — validator plan stage 4. The access ledger already hash-chains and ML-DSA-
+# attests every key use, and says nothing about where those uses sit relative to a process exec or a
+# firewall refusal, because its sequence is its own. synthyrion_seqspine's docs name this crate: "same shape,
+# one subject (key releases). Not shared." See `src/spine.rs`.
+synthyrion_seqspine = { path = "../synthyrion_seqspine" }
+
+[dev-dependencies]
+# The first-party proof engine. P5-P7 quantify over the rights lattice, the adversarial approval
+# space and every pair of sealed blobs; path-only dev-deps are stripped on publish.
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_caps = { path = "../synthyrion_caps" }
+# The forgery proofs mint a cap under an ATTACKER-controlled authority and require the vault to refuse it.
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+# The tier-3 grouping test asserts approvals are ML-DSA-87 by LENGTH against the crate's own constants,
+# so a swap back to a 64-byte classical signature fails to compile rather than passing quietly.
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+
+[features]
+# CRYPTO-CONSTKEY-ZERO-1: the deprecated `Vault::new()` compat constructor carries a COMPILED-IN capability secret. It is behind this NON-DEFAULT feature, so it is not in any shipped image (no crate in the tree enables it).
+compat_constant_secret = []
+
+[lib]
+name = "keyvault"

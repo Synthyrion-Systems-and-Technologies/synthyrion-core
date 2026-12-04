@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_remotecmd"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — the REMOTE COMMAND ADMISSION DECISION: may this datagram reach the box's command dispatcher? ML-DSA-87 (FIPS 204) signature over a challenge the BOX chose, verified against trust anchors baked into the running image. Holding an `Authorized` IS the certificate that a signature verified — it has no public constructor, so an unauthenticated command cannot be expressed, let alone refused. A challenge is SPENT on first use, so a byte-identical replay of a valid command is refused by construction. no_std (+alloc), no unsafe."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+# THE SIGNATURE STAGER, REUSED RATHER THAN RE-WRITTEN. `synthyrion_netboot::SigStage` already assembles
+# exactly this object — one ML-DSA-87 signature, `SIG_LEN` bytes, arriving as `SIG_CHUNK`-sized UDP
+# chunks because 4627 bytes does not fit an Ethernet MTU and neither receiver does IP reassembly. A
+# second copy would mean a chunk-handling fix could land in one and not the other, which is the
+# defect `netboot_on_packet` was built to end. The netboot crate is already in `kernel_legacy`'s
+# dependency graph unconditionally, so this edge costs nothing there.
+synthyrion_netboot = { path = "../synthyrion_netboot" }
+
+[dev-dependencies]
+synthyrion_testalloc = { path = "../synthyrion_testalloc" }

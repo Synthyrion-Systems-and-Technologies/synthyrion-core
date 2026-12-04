@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_mlkem"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — first-party ML-KEM-1024 (FIPS 203, CNSA 2.0 Category 5) key encapsulation. no_std, no unsafe, verified against NIST ACVP vectors."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_kex = { path = "../synthyrion_kex" }

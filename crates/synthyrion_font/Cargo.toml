@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_font"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS bitmap font model — safe 5x7 monospace glyph table + pixel lookup for status text; the unsafe framebuffer write lives in boot_uefi/synthyrion_hal, not here."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+# Tier-4 proof engine + reachability pre-check (tests/proofs.rs P3-P7).
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_reach = { path = "../synthyrion_reach" }

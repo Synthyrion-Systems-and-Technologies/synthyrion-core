@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_heap"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS first-fit free-list allocator logic over offsets — split + coalesce, fixed-capacity, no alloc (safe Rust; the GlobalAlloc pointer wrapper lives in synthyrion_hal)."
+
+[dependencies]
+
+# 3-tier collaborators (kernel-core primitives compose by value).
+[dev-dependencies]
+synthyrion_pmm = { path = "../synthyrion_pmm" }
+synthyrion_vmm = { path = "../synthyrion_vmm" }
+# tier-4: first-party exhaustive proofs of the allocator invariants.
+synthyrion_verify = { path = "../synthyrion_verify" }

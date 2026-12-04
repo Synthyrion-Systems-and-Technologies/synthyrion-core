@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# SYNTHYRION OS — the reachability pre-check and the mutation registry.
+#
+# Exists because of Defect 4 (2026-08-05, synthyrion_userdata): a first-wins -> last-wins mutation in
+# `BlobStore::put` survived ALL SEVEN TIERS. `put` derives the blob name FROM the content, so no
+# caller can present a name and bytes that disagree — the collision-handling property was
+# UNREACHABLE THROUGH THE INTERFACE UNDER TEST, not merely under-tested.
+#
+# No dependencies, on purpose: this is the gate that judges other crates' test suites, and a gate
+# that fails because of someone else's dependency is a gate people learn to route around.
+[package]
+name = "synthyrion_reach"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Property reachability pre-check + mutation registry — detects properties that no input to the public API can distinguish, before the test suite runs (safe Rust, no_std)"
+
+[dependencies]
+
+# 3-tier collaborators. `synthyrion_userdata` is the RETRO-DETECTION subject: the pre-check is run against
+# its real pre-fix and post-fix manifests in tests/proofs.rs.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

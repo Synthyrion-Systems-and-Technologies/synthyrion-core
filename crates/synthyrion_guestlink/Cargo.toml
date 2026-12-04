@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_guestlink"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "KERNEL-API-1: the message protocol SYNTHYRION speaks as a guest over a virtio-console port -- framed, CRC-checked, version-negotiated; a no_std guest responder and a std host-side reference client (synthyrion_guestctl)."
+
+[dependencies]
+synthyrion_abi = { path = "../synthyrion_abi" }
+synthyrion_remotecmd = { path = "../synthyrion_remotecmd", optional = true }
+synthyrion_mldsa = { path = "../synthyrion_mldsa", optional = true }
+synthyrion_netboot = { path = "../synthyrion_netboot", optional = true }
+
+[features]
+default = ["std", "remotecmd", "proof_anchor"]
+std = []
+# F28d (2026-11-02): the guest-side COMMAND sink (`sink::RemoteCmdSink`) and the host-side signed-command client, both over `synthyrion_remotecmd` (ML-DSA-87, challenge the box chose).
+remotecmd = ["dep:synthyrion_remotecmd", "dep:synthyrion_mldsa", "dep:synthyrion_netboot"]
+# the PUBLIC test anchor and its public seed (proof builds only)
+proof_anchor = ["remotecmd"]
+# PLANT (never shipped): the sink runs a staged command without deciding
+plant_sink_unverified = ["remotecmd"]
+
+[dev-dependencies]
+synthyrion_kcrypto = { path = "../synthyrion_kcrypto" }
+
+[[bin]]
+name = "synthyrion_guestctl"
+path = "src/bin/synthyrion_guestctl.rs"
+required-features = ["std"]

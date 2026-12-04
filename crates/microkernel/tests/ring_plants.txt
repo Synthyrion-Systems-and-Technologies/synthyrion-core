@@ -1,0 +1,45 @@
+# measured 2026-10-23, rebased on main d82ccab38 (kernel ring, tests/ring.rs): cargo test -p microkernel --test ring --features <plant>. Default build: 14 passed, 0 failed. Each plant must be RED (failing tests listed).
+=== plant_ring_wrong_caller
+test a_batch_that_destroys_its_own_ring_completes_and_the_ring_is_gone ... FAILED
+test a_batch_is_served_in_order_in_budgeted_calls ... FAILED
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test a_ring_entry_is_served_as_the_owner ... FAILED
+test only_the_owner_task_may_enter_a_ring ... FAILED
+test result: FAILED. 9 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+=== plant_ring_wrong_owner
+test only_the_owner_task_may_enter_a_ring ... FAILED
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+=== plant_ring_ok_all
+test ring_ok_is_exactly_the_wired_selectors_that_return_to_the_caller ... FAILED
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test what_cannot_be_carried_is_refused_by_name ... FAILED
+test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+=== plant_ring_unmasked
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+=== plant_ring_pending_unbounded
+test a_hostile_index_is_refused_and_nothing_is_served ... FAILED
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+=== plant_ring_budget_unenforced
+test a_batch_is_served_in_order_in_budgeted_calls ... FAILED
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+=== plant_ring_lost_completion
+test a_batch_is_served_in_order_in_budgeted_calls ... FAILED
+test a_batch_that_destroys_its_own_ring_completes_and_the_ring_is_gone ... FAILED
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test a_ring_entry_is_served_as_the_owner ... FAILED
+test only_the_owner_task_may_enter_a_ring ... FAILED
+test what_cannot_be_carried_is_refused_by_name ... FAILED
+test result: FAILED. 8 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+=== plant_ring_cq_overwrite
+test a_full_completion_queue_serves_nothing_more ... FAILED
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+=== plant_ring_link_ignored
+test what_cannot_be_carried_is_refused_by_name ... FAILED
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+=== plant_ring_ineligible_ok
+test what_cannot_be_carried_is_refused_by_name ... FAILED
+test submitting_through_the_ring_equals_calling_directly ... FAILED
+test result: FAILED. 12 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_netdev"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS network device abstraction — MAC/Ethernet framing + NIC data model + bounded TX/RX frame rings (safe Rust; real NIC I/O in drv_net later)."
+
+[dependencies]
+
+# Framing composes with the IPv4 and ARP layers it carries.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_net = { path = "../synthyrion_net" }
