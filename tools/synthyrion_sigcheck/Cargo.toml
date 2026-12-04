@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_sigcheck"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Verifies a Synthyrion release signature (SHA-512 plus ML-DSA-87) against the published release key."
+
+[dependencies]
+synthyrion_mldsa = { path = "../../crates/synthyrion_mldsa" }
+synthyrion_crypto = { path = "../../crates/synthyrion_crypto" }
+
+[[bin]]
+name = "synthyrion_sigcheck"
+path = "src/main.rs"

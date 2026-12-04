@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "boot_aarch64"
+version = "0.0.1"
+edition = "2021"
+license-file = "../LICENSE"
+description = "SYNTHYRION OS aarch64 bring-up image (ANY-DEVICE-1): the first non-x86 boot root. PL011 serial banner, exception vectors, shared arch-independent crates (synthyrion_crypto SHA-512, synthyrion_pmm) running on ARM. Facts from the Arm Architecture Reference Manual and the QEMU virt memory map, never ported source."
+
+# Standalone like boot_uefi and kernel_legacy: its own workspace, its own target.
+[workspace]
+
+[[bin]]
+name = "boot_aarch64"
+path = "src/main.rs"
+
+[dependencies]
+synthyrion_crypto = { path = "../crates/synthyrion_crypto" }
+synthyrion_pmm = { path = "../crates/synthyrion_pmm" }
+synthyrion_a64 = { path = "../crates/synthyrion_a64" }
+synthyrion_fdt = { path = "../crates/synthyrion_fdt" }
+# HEAP-1: the one kernel allocator (synthyrion_hal::kalloc over synthyrion_heap::kheap). synthyrion_hal builds for aarch64-unknown-none (crates/synthyrion_hal/tests/cross_arch_build.rs).
+synthyrion_hal = { path = "../crates/synthyrion_hal" }
+# F21-G1: the ASID / VMID / TLBI decisions the asid scene executes.
+synthyrion_vmm = { path = "../crates/synthyrion_vmm" }
+# B17: the microkernel and what its scenario files import (the scenarios are generated from its tests by build.rs; see src/scen.rs)
+# HEAPROW-INBOX-1c (unit 2): `boot_reserve` = a boot task is born in a frame slot of the kernel's boot-task reserve, never a heap row; every kernel this image builds names its measured reserve (`*_BOOT_TASKS`).
+microkernel = { path = "../crates/microkernel", features = ["vault-host", "host-emu", "boot_reserve"] , package = "synthyrion_microkernel"}
+synthyrion_abi = { path = "../crates/synthyrion_abi" }
+synthyrion_caps = { path = "../crates/synthyrion_caps" }
+synthyrion_capauth = { path = "../crates/synthyrion_capauth" }
+synthyrion_appreg = { path = "../crates/synthyrion_appreg" }
+synthyrion_sandbox = { path = "../crates/synthyrion_sandbox" }
+synthyrion_admit = { path = "../crates/synthyrion_admit", features = ["test_fixture"] }
+# F22b / F22c (ARM): the stage-2 tables and the GIC list-register encodings the VM scene builds from the kernel's model.
+hypervisor = { path = "../crates/hypervisor" , package = "synthyrion_hypervisor"}
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"
+
+[features]
+default = ["scenarios"]
+scenarios = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("plant_a64_cache_walk_short", "plant_arena_too_small", "plant_arm_dline_from_iline", "plant_arm_flush_is_clean_only", "plant_arm_tlbi_va_unshifted", "plant_arm_ttbr_asid_low", "plant_arm_unify_skips_clean", "plant_asid_skip_tlbi", "plant_boot_heap_born", "plant_bootmem_unreserved", "plant_bootroot_no_table_window", "plant_bootroot_no_window", "plant_cpu_interface_off", "plant_ctx_no_restore", "plant_gate_no_cap", "plant_gicr_wrong_frame", "plant_heap_born_late", "plant_heap_unreserved", "plant_hv_arm_anyperm", "plant_hv_virq_noauth", "plant_irq_dropped", "plant_live_kind", "plant_lock_noop", "plant_no_eoi", "plant_no_seed", "plant_no_timer_irq", "plant_s2_block_off_by_page", "plant_s2_block_perm_ignored", "plant_s2_el1_skip_tpidr", "plant_s2_el1_skip_vbar_restore", "plant_s2_gich_off", "plant_s2_hw_ro_writable", "plant_s2_maint_never_requests", "plant_s2_maint_no_refill", "plant_s2_no_lr_write", "plant_s2_priority_unshifted", "plant_s2_vtimer_no_inject", "plant_s2_vtimer_no_mask", "plant_tick_not_scrubbed", "plant_user_sees_kernel", "plant_wx"))'] }

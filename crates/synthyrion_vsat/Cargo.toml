@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vsat"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — DPLL SAT solver with unit propagation and conflict-driven learning. Part 2 of 4 in the first-party model checker. Zero dependencies; publishable."
+
+[features]
+default = []
+std = []
+
+# ZERO, by suite rule. This is a textbook algorithm and must stay independently buildable.
+[dependencies]
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

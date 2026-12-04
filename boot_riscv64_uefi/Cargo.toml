@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "boot_riscv64_uefi"
+version = "0.0.1"
+edition = "2021"
+license-file = "../LICENSE"
+description = "SYNTHYRION OS RISC-V 64 UEFI loader (F25d, UEFI-ONLY-1): the image EDK2 (RISC-V) starts as a PE32+ application. It claims the kernel's address range, copies the embedded flat kernel to it, finds the device tree and the boot hart id, exits boot services and enters the kernel in S-mode with a0 = hart id, a1 = device tree, a2 = a loader magic. LLVM has no RISC-V COFF writer, so the loader is linked as ELF at base 0 (position independent by construction: no absolute data pointers) and `mkpe.rs` wraps it in a PE32+ header and REFUSES to write the file if the ELF holds any absolute relocation. Facts: the UEFI specification (table layouts, the RISC-V boot protocol, PE32+ for machine 0x5064) and the RISC-V privileged specification; nothing ported."
+
+# Standalone like boot_uefi and boot_aarch64_uefi: its own workspace and target.
+[workspace]
+
+[[bin]]
+name = "boot_riscv64_uefi"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"
+# build-std compiles core and alloc under THIS profile; a dev build-std image keeps debug assertions on, which turns the census drop-premise off (CENSUS-P1-SCAN-1). Stated explicitly: this manifest is its own workspace root, so this is the profile that applies.
+debug-assertions = false
+
+[features]
+default = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("plant_no_dtb"))'] }

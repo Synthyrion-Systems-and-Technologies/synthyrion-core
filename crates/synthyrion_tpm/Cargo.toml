@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_tpm"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — TPM 2.0 TIS/FIFO driver: the wire protocol and the interface state machine, with every hardware access behind a trait so the logic is testable without a TPM."
+
+# NO DEPENDENCIES. The digest to extend is supplied by the caller, so this crate needs no hash
+# implementation; the bus is a trait, so it needs no MMIO. Everything here is bytes and a state
+# machine, which is exactly why it can be proven on a host that has no TPM reachable from it.
+[dependencies]
+
+# The first-party proof engine, for `tests/proofs.rs` (tier 4) only -- a DEV dependency, so the driver itself
+# still has zero dependencies and `no_std` builds are unchanged. Added 2026-09-13 (lane TIER-11): the crate had
+# unit tests and a grouping test but nothing that closed a domain, so its argument gates, its response-header
+# checks and its capability parser had been exercised only at the values their authors picked.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

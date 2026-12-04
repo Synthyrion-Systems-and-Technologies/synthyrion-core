@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vcompile"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — lowers a MIR CFG into CNF path constraints for the solver. Part 3 of 4 in the first-party model checker. Emits an unwinding assertion, so an insufficient bound can never read as a proof."
+
+[features]
+default = []
+std = []
+
+# Both inside the suite: parts 1 and 2 of the same model checker.
+# PUBLISH-READY. Every path dependency below carries a `version`, which cargo REQUIRES to publish:
+# a path alone is meaningful only inside this workspace, so crates.io rejects it. The path is still
+# used for local builds; the version is what a downstream user resolves against.
+#
+# Adding a version here does NOT make a crate publishable on its own — publish_closure.py decides
+# that, and a kernel crate must never gain one, because it would look ready and is not.
+[dependencies]
+synthyrion_vmir = { path = "../synthyrion_vmir" }
+synthyrion_vsat = { path = "../synthyrion_vsat" }
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

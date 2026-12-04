@@ -1,0 +1,8 @@
+(* SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5 *)
+(* Copyright 2026 Synthyrion Systems and Technologies *)
+chapter SYNTHYRION_PLANTS
+
+session SYNTHYRION_Plant_IrqKRevokeKeepsBind_Attempt = SYNTHYRION_Plants_ConvictIrqK +
+  options [document = false, timeout = 3600]
+  theories
+    Plant_IrqKRevokeKeepsBind_Attempt

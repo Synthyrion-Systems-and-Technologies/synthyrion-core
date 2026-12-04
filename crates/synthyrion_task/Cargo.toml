@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_task"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS task control block — register file + stacks + address space + lifecycle (the state a context switch saves/restores). Safe Rust."
+
+[dependencies]
+# THE ADMISSION TOKEN. `spawn_admitted` takes `&synthyrion_appreg::Admitted` — a struct with a private field
+# and no public constructor — so starting a foreign artifact requires the gate's own affirmative answer
+# as a value the caller cannot fabricate. `synthyrion_appreg` depends only on `synthyrion_pmm` + `synthyrion_predict`
+# (both leaves), so this does not invert the dependency order or drag the signature stack in here.
+synthyrion_appreg = { path = "../synthyrion_appreg" }
+
+# THE ENFORCEMENT of `requires_sandbox` (G-B, SYNTHYRION_SANDBOX_EXECUTION_STANDARD.md §3.7). A confined
+# admission parks the task, and the only exit is `place(&synthyrion_sandbox::Placement)` — a token with
+# private fields mintable only from a live SessionBox. Before this dependency existed, the three
+# crates that start code running carried ZERO coupling to the sandbox, and `requires_sandbox` was a
+# field, not a boundary.
+synthyrion_sandbox = { path = "../synthyrion_sandbox" }
+
+# 3-tier collaborators (kernel-core primitives compose by value).
+[dev-dependencies]
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+synthyrion_time = { path = "../synthyrion_time" }
+# The G-B enforcement proofs build a real SessionBox, and its constructor types live in synthyrion_sandbox's
+# own ext_sandbox/isolate/confine modules (merged 2026-09-24, owner ruling K17) — already a normal
+# dependency above.
+# tier-4: first-party exhaustive proof of the task lifecycle transition table.
+synthyrion_verify = { path = "../synthyrion_verify" }

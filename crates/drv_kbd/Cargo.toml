@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_drv_kbd"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS PS/2 keyboard scancode decoder — scancode set 1 (US QWERTY) byte -> key/ascii events with shift state (safe Rust; port 0x60 read in HAL)."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+# Reachability pre-check: tests/proofs.rs P8 audits that (scancode, shift) is independently
+# variable through the public API before the exhaustive proofs quantify over the pair.
+synthyrion_reach = { path = "../synthyrion_reach" }
+
+[lib]
+name = "drv_kbd"

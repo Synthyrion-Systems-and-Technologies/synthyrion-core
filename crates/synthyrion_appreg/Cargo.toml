@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_appreg"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — the application registry. Every app is known but OFF by default (Dormant, zero frames): the OS demand-loads an app only when it needs it and fully releases it (freeing its frames) when done — never idle-resident. A first-order transition model (synthyrion_predict::sequence) learns the launch sequence so the imminently-needed app can be predictively preloaded, and a speculative preload that goes unused is closed. Composes synthyrion_pmm (frame budget) + synthyrion_predict. Pure logic, no_std, no unsafe."
+
+# ⚠ SUPERSEDED 2026-09-13 (lane KERNEL7): the `boot_admission` feature (`Admitted::first_party_boot()`) is
+# GONE. "Only the kernel enables it" was never a seal: Cargo unifies features across a build graph, so
+# every crate linked beside `crates/kernel` — all of `kernel_legacy` — could call it, and it minted a
+# first-party admission unconditionally. The kernel's boot tasks now take the admission its own signed
+# boot manifest earns through `synthyrion_admit::admit_granting`.
+
+[dependencies]
+synthyrion_pmm = { path = "../synthyrion_pmm" }
+synthyrion_predict = { path = "../synthyrion_predict" }
+# THE MINT. `Admitted::from_grant` consumes an `synthyrion_admit::AdmissionGrant`, which has private fields and
+# is created only inside `synthyrion_admit::admit_granting` after an ML-DSA-87 verification. This supersedes
+# the note below that the registry must not depend on the signature stack: that separation is what left
+# the token forgeable (`from_disposition(true, false)` from any crate), because a private field can only
+# be set in the crate that declares it and the verifier lived elsewhere. Acyclic: `synthyrion_admit` ->
+# {synthyrion_mldsa, synthyrion_crypto, synthyrion_seqspine}, none of which reaches this crate (the old
+# `synthyrion_admit -> synthyrion_appblob -> synthyrion_appreg` edge was removed by moving the naming rule into synthyrion_admit).
+synthyrion_admit = { path = "../synthyrion_admit" }
+# The spawn calls for a caller that holds an `Admitted` (`KernelAdmit`): the kernel no longer depends on this crate, this crate depends on the kernel (B0).
+microkernel = { path = "../microkernel" , package = "synthyrion_microkernel"}
+synthyrion_caps = { path = "../synthyrion_caps" }
+
+# 3-tier collaborators: the registry drives, and is driven by, the same frame allocator the pager/kernel use.
+[dev-dependencies]
+# KERNEL-firmware-OBJMEM-1: the host emulation of object memory (`host-emu`) is for HOST TESTS only; a machine image must not link it (1.8 MiB of heap), so it is a dev-dependency here.
+microkernel = { path = "../microkernel", features = ["host-emu"] , package = "synthyrion_microkernel"}
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+# `tests/the_token_is_forgeable_from_outside.rs` generates a key of its own to MEASURE the residue: a grant
+# under a self-trusted key exists, and `Admitted::anchored_by` is what refuses it.
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }

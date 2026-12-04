@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_wcetan"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the first-party static WCET ANALYSER that feeds synthyrion_wcet (F29, SEL4-SUPERSET-2, A8). Builds each function's control-flow graph from the real rustc MIR (synthyrion_vmir), costs it in MIR units, resolves in-crate calls bottom-up and refuses (Unbounded, with the reason) on a loop with no declared bound, an uncosted external call, recursion or a truncated graph. Loop bounds and external costs are DECLARED in tables that cite their evidence; a stale row fails. std, safe Rust."
+
+[dependencies]
+synthyrion_vmir = { path = "../synthyrion_vmir", features = ["std"] }
+synthyrion_wcet = { path = "../synthyrion_wcet" }
+
+# the readable function names the census uses (`Kernel::dispatch`, not `<impl at ...>::dispatch`), so a WCET row and a census row name one function the same way
+synthyrion_kmath = { path = "../synthyrion_kmath" }
+# the SHA-512 that binds a committed disassembly slice to its table row
+synthyrion_kcrypto = { path = "../synthyrion_kcrypto" }
+
+[features]
+# PLANT (never shipped, WCET-OVERFLOW-1): the closure combinator adds its cost with a plain (wrapping) add again; `a_closure_bound_at_the_ceiling_is_refused_not_wrapped` must then be RED.
+plant_wcetan_plain_add = []
+# PLANT (never shipped): the ASSUMED-row implementor scan does not read titan/* (as before R5): an unlisted titan IOMMU backend goes unseen (assumed_tests::an_unlisted_titan_iommu_implementor_is_convicted_by_name RED).
+plant_wcet_titan_unscanned = []
+# PLANTS (never shipped): each turns a named test of the `missing` mode RED
+plant_wcet_missing_skips_loops = []
+plant_wcet_missing_summary_counts_pairs = []
+plant_wcet_missing_interleaves = []
+plant_wcet_missing_lists_costed = []
+plant_wcet_missing_drops_closures = []
+plant_wcet_caller_closure_free = []
+plant_wcet_reference_unchecked = []
+plant_core_twins_scratch_kept = []
+plant_real_core_comment_not_skipped = []
+# DERIVED-ROW-KEY-1 plant: a typed body is given EVERY sibling impl's closure bodies (matched by the shared untyped name), not only its own: the cross-attachment the closure-ownership test must catch
+plant_typed_closure_cross_attach = []
+plant_wcet_range_one_lookup = []
+plant_wcet_remove_one_lookup = []
+plant_wcet_dispatch_scope_only = []
+plant_wcet_dispatch_no_boot = []
+plant_wcet_boot_rows_unchecked = []
+plant_wcet_orphan_loop_unchecked = []
+plant_wcet_dyn_dispatch_skipped = []
+plant_wcet_dyn_sub_as_super = []
+plant_wcet_host_crate_scanned = []
+plant_wcet_assumed_unchecked = []
+plant_wcet_binding_unchecked = []
+plant_wcet_binder_accepts_all = []
+plant_wcet_resolve_strip_first = []
+plant_wcet_heap_drop_free = []
+plant_wcet_drop_impl_free = []
+plant_fmut_reload_priced = []
+plant_loop_capacity_understated = []
+plant_wcet_real_core_unchecked = []
+plant_wcet_shift_literal_unread = []
+plant_wcet_closure_path_cut = []

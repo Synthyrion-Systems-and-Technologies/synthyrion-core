@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_driver"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS userspace driver framework — capability-granted hardware resources with registry-enforced non-overlap isolation (pure policy, safe Rust; MMIO/port I/O lives in synthyrion_hal)."
+
+[dependencies]
+# The SHIPPED runtime monitor — a real `[dependencies]` entry, deliberately NOT a dev-dependency.
+# `synthyrion_rv::embed` is allocation-free (`&'static [Option<u8>]` transition table in `.rodata`, four
+# integers of state) precisely so it can be linked into a running system rather than only into tests.
+# A monitor that exists only in a test build is the defect this wiring exists to close.
+synthyrion_rv = { path = "../synthyrion_rv" }
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_pci = { path = "../synthyrion_pci" }
+synthyrion_irq = { path = "../synthyrion_irq" }
+# DRV-MOVE-NET: the pairing test reads the endpoint numbers from the one crate that defines them (tests/nicpair.rs). Test-only.
+
+[features]
+# PLANT (never shipped): `devdma::devdma_verdict` always prints the old "BLOCKED" claim; the `devdma_verdict` tests must go RED.
+plant_devdma_always_blocked = []
+# PLANT (never shipped): `devdma::fault_total` leaves the unmap phase's faults out of the run total; the `fault_total` tests must go RED.
+plant_fault_total_drops_unmap = []
+# PROOF plant (never shipped): a full breadcrumb log drops the NEW line (the old behaviour); `crumblog` tests must go RED.
+plant_crumblog_dropnew = []
+# PLANT (never shipped): `PinnedLog::pin` writes nothing; `crumblog` tests must go RED.
+plant_crumblog_nopin = []
+# PLANT (never shipped): `domain::window_contains` does not check the END of the range; the `domain_kgate` window test must go RED.
+plant_window_noend = []

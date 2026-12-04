@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_verify"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+# NOTE: the repository URL below follows the CURRENT account name; confirm it before publishing, because a repository field
+# that 404s is worse than an absent one.
+keywords = ["verification", "proof", "testing", "formal-methods", "no-std"]
+categories = ["development-tools::testing", "no-std"]
+description = "SYNTHYRION OS — first-party proof engine. Does what a bounded model checker does over ENUMERABLE/BOUNDED domains: checks a predicate against EVERY input in the domain, returning Proven{cases} or Refuted with the counterexample — a genuine proof (complete coverage), not a sample. Combinators: for_all (any finite iterable), for_all_where (precondition/assume), for_all_u8, for_all_in (bounded range), for_all_pairs (cartesian). This is tier-4's engine; Kani (tier 5) stays as the independent third-party proof for symbolic/large domains. no_std, no unsafe."
+
+[features]
+# no_std by default. `std` adds the `safety` module (catch_unwind-based automatic panic detection).
+default = []
+std = []
+
+[dependencies]
+
+# The `safety` module only exists with `std`, so its proof target only builds with `std`.
+#
+# Declared here rather than as `#![cfg(feature = "std")]` inside the file ON PURPOSE: a cfg-gated
+# test file compiles to ZERO tests and reports `ok`, which is a green run that proved nothing — the
+# exact defect class this crate exists to catch. `required-features` makes the target either build
+# and run, or not be built at all.
+#
+# `cargo test --workspace` (what validate.sh runs) enables it: synthyrion_suitectl depends on synthyrion_verify
+# with features = ["std"] and cargo unifies features across a workspace build. Confirmed by
+# measurement, not assumed — `cfg!(feature = "std")` is false under `cargo test -p synthyrion_verify` and
+# true under `cargo test --workspace`.
+[[test]]
+name = "safety_proofs"
+required-features = ["std"]
+
+# `harvest` is `#[cfg(feature = "std")]` — it needs `std::fs` and `std::thread`. Declared here for
+# the same reason as `safety_proofs`: a `#![cfg(...)]` wrapper would compile the file to ZERO tests
+# and report `ok`, which is a green run that proved nothing.
+[[test]]
+name = "harvest_proofs"
+required-features = ["std"]
+
+# 3-tier collaborators: the engine proves another crate's invariants (synthyrion_provision) in its own tiers.
+[dev-dependencies]
+synthyrion_caps = { path = "../synthyrion_caps" }
+# THE CRATE ITSELF, WITH `std` ON, SO ITS `std` TESTS RUN IN A PER-CRATE RUN (2026-09-13, lane TIER-11).
+# `std` is off by default. Cargo's own unit graph: `cargo test -p synthyrion_verify` did not enable it (only
+# `cargo test --workspace` did), so the `required-features = ["std"]` targets `safety_proofs` and
+# `harvest_proofs` were not even in a per-crate build, and `mod safety` / `mod harvest` unit tests were
+# never compiled there -- 170 tests listed, not 196. Paired on a private copy: `verify_no_panic` swallowing
+# every panic inside a nested catch_unwind stayed GREEN without this line and went RED at eleven tests
+# with it (safety::tests::division_by_zero_is_found among them).
+# A dev-dependency on self turns `std` on for TEST targets only (the synthyrion_prover precedent); the
+# library's default features and every consumer's build are unchanged.
+synthyrion_verify = { path = ".", features = ["std"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

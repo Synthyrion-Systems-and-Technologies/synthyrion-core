@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_measured_boot"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS measured boot — PCR-extend hash chain + seal/unseal, so secrets unlock only under the genuine boot."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+keyvault = { path = "../keyvault" , package = "synthyrion_keyvault"}
+synthyrion_caps = { path = "../synthyrion_caps" }
+
+[lib]
+name = "measured_boot"

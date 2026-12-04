@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_omni"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — the universal command bar (omnibox): one input string routed to the right faculty (command / run / browse / recall / compute / ask). The decision brain of the single search bar that replaces the CLI. no_std, no unsafe, no external libs."
+
+[dependencies]
+
+# 3-tier collaborators: route a Recall to real memory, a Compute to the solver.
+[dev-dependencies]
+# tier-4: the first-party proof engine — tests/proofs.rs quantifies route() over an input domain.
+synthyrion_verify = { path = "../synthyrion_verify" }

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vmir"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — Rust MIR extraction and CFG construction. Part 1 of 4 in the first-party model checker. The parser is no_std and toolchain-free; invoking rustc is behind the std feature."
+
+[features]
+default = []
+# Shelling out to rustc needs std::process. Gated so the PARSER stays testable, and usable, without a
+# toolchain present — the parser is the part with the logic and the part that must be provable.
+std = []
+
+# Compiles real files with real rustc, so it needs the `std` feature's `invoke` module.
+#
+# `required-features` rather than a `#![cfg]` inside the file: a cfg-gated test file compiles to ZERO
+# tests and reports `ok`, which is a green run that proved nothing.
+[[test]]
+name = "artefact_collision_proofs"
+required-features = ["std"]
+
+[dependencies]
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+# char-boundary-safe clip(), for the test-file `clip` helper in tests/real_mir_rvalue_proofs.rs —
+# see synthyrion_unicode::clip's doc comment.
+synthyrion_unicode = { path = "../synthyrion_unicode" }
+# THE CRATE ITSELF, WITH `std` ON, SO ITS `std` TESTS RUN IN A PER-CRATE RUN (2026-09-13, lane TIER-11).
+# `std` is off by default. Cargo's own unit graph: `cargo test -p synthyrion_vmir` did not enable it (only
+# `cargo test --workspace` did), so `mod invoke` -- the one place real rustc is driven -- and the
+# `required-features` target `artefact_collision_proofs` were never compiled in a per-crate run: 83 tests
+# listed, not 88. Paired on a private copy: rustc handed an invalid edition stayed GREEN without this line
+# and went RED at invoke::tests::a_real_file_round_trips_through_rustc and both artefact-collision proofs.
+# A dev-dependency on self turns `std` on for TEST targets only (the synthyrion_prover precedent); the
+# library's default features and every consumer's build are unchanged.
+synthyrion_vmir = { path = ".", features = ["std"] }

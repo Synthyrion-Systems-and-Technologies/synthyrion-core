@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_ratchet"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS ratcheting hash-chain transcript — each message's tag depends on every message before it, so a dropped, replayed, reordered or altered message is detected by the recipient (safe Rust)."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_kex = { path = "../synthyrion_kex" }
+# tier-4: first-party exhaustive proofs of in-order/replay/gap/tamper behaviour.
+synthyrion_verify = { path = "../synthyrion_verify" }

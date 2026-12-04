@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "boot_aarch32_uefi"
+version = "0.0.1"
+edition = "2021"
+license-file = "../LICENSE"
+description = "SYNTHYRION OS AArch32 UEFI loader (B18 / F25c, UEFI-ONLY-1): a Thumb-2 PE/COFF application (machine ARMNT) EDK2 ArmVirt starts on QEMU virt (cortex-a15); it places the kernel image at its link address, finds the device tree, exits boot services, cleans the caches, turns the MMU off and enters the kernel in ARM state with r0 = 0, r1 = a loader magic and r2 = the device tree. rustc has no ARM-32 UEFI target, so a custom target spec (armv7a-synthyrion-uefi.json) is built with build-std from the toolchain's rust-src, offline. Facts: the UEFI specification (32-bit table layouts) and the Arm ARM ARMv7-A; nothing ported. VM evidence only."
+
+# Standalone like the other boot roots: its own workspace and target.
+[workspace]
+
+[[bin]]
+name = "boot_aarch32_uefi"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"
+# build-std compiles core and alloc under THIS profile; a dev build-std image keeps debug assertions on, which turns the census drop-premise off. Stated explicitly (this manifest is its own workspace root, so this is the profile that applies).
+debug-assertions = false
+
+[features]
+default = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("plant_no_dtb"))'] }

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_kcrypto"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the kernel's cryptography, authentication and integrity ONLY: SHA-512, HMAC-SHA512 and a constant-time compare (moved from synthyrion_crypto, which re-exports them). No cipher, AEAD or key agreement, so the kernel's dependency closure carries no confidentiality primitive (B0-5, EXPORT-FILING-2). no_std, forbid(unsafe_code), no dependencies."
+
+[dependencies]

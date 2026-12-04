@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_time"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS time — monotonic tick clock + timer wheel + preemption tick (the scheduler heartbeat). Safe Rust; the TSC/HPET read lives in synthyrion_hal."
+
+[dependencies]
+# Forge-signed time (decision #33): ML-DSA-87 verification of Forge's timestamp. OPTIONAL, so the
+# kernel's scheduler heartbeat does not pull a signature scheme into its build; a station that
+# decides trusted time turns `forge_stamp` on.
+synthyrion_mldsa = { path = "../synthyrion_mldsa", optional = true }
+
+[features]
+forge_stamp = ["dep:synthyrion_mldsa"]
+
+# 3-tier collaborators (kernel-core primitives compose by value).
+[dev-dependencies]
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+synthyrion_task = { path = "../synthyrion_task" }
+synthyrion_sched_rt = { path = "../synthyrion_sched_rt" }
+# tier-4: first-party exhaustive proofs of the clock / timer-wheel / preemption logic.
+synthyrion_verify = { path = "../synthyrion_verify" }
+# The crate itself with `forge_stamp` on, so `cargo test -p synthyrion_time` compiles and runs the
+# Forge-signed time proofs (the synthyrion_netbind `tls` precedent: a dev-dependency on self turns a feature on
+# for TEST targets only).
+synthyrion_time = { path = ".", features = ["forge_stamp"] }

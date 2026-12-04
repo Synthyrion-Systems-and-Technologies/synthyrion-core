@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_rv"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — runtime verification with deterministic automata, in the style of Linux kernel RV. Attaches DA monitors to a running system and flags the exact event where behaviour diverges from a formal spec. O(1) per event, no allocation on the hot path, no kernel coupling. Tier-4 proven. no_std."
+
+[dependencies]
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

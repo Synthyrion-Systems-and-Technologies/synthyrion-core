@@ -1,0 +1,8 @@
+(* SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5 *)
+(* Copyright 2026 Synthyrion Systems and Technologies *)
+chapter SYNTHYRION_PLANTS
+
+session SYNTHYRION_Plant_NICallKFaultElsewhere_Attempt = SYNTHYRION_Plants_ConvictNICallK +
+  options [document = false, timeout = 3600]
+  theories
+    Plant_NICallKFaultElsewhere_Attempt

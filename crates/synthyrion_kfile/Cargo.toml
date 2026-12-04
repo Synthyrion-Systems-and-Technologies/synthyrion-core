@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_kfile"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS lower OS (L2) -- the file service over the microkernel's FileBacking port (B0-4, KERNEL-CORE-1): an synthyrion_fs Volume as the kernel's file backing, and the KernelFiles extension (attach_volume, grant_file, fs_create/fs_write/fs_read). Depends on the kernel; the kernel never depends on it."
+
+[dependencies]
+# The kernel defines the port; this crate implements it. The dependency points from the filesystem side to the kernel, never the reverse.
+microkernel = { path = "../microkernel", features = ["host-emu", "file-host"] , package = "synthyrion_microkernel"}
+synthyrion_fs = { path = "../synthyrion_fs" }
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }

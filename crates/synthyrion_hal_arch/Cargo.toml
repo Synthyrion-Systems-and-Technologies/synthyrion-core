@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_hal_arch"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS **hal/arch** — the HAL's x86-64 architecture descriptor ENCODING: GDT segment descriptors + IDT gate descriptors + 64-bit TSS layout (safe Rust; lgdt/lidt + context-switch asm live in synthyrion_hal). Named `synthyrion_arch` until 2026-08-18, when that name was returned to the architecture-CONFORMANCE crate the validator plan means by it."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_irq = { path = "../synthyrion_irq" }
+synthyrion_driver = { path = "../synthyrion_driver" }

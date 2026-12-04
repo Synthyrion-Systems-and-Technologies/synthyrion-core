@@ -1,4 +1,4 @@
-> Snapshot of the matching page on https://synthyrion.com (site build 20261127_main_b4ed2c1cd, source commit b4ed2c1cd; figures carry the date they were measured or counted). Release 0.1.3 is withdrawn and no download is available now. The website is the current version; this copy is refreshed with each site refresh.
+> Snapshot of the matching page on https://synthyrion.com (site build 20261127_main_b4ed2c1cd, source commit b4ed2c1cd; figures carry the date they were measured or counted). This snapshot is dated 2026-11-27 and was written before release 1.0.0 (2026-12-04); mentions of release 0.1.3 and of "no download" are history as of that date. Release 1.0.0 is available at https://synthyrion.com/core/downloads.html. Where this page differs from the website or from the 1.0.0 package, the website and the package control. The website is the current version; this copy is refreshed with each site refresh.
 
 # Assurance goals
 

@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_vmhost"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the user-level VMM that hosts a guest (F27a / B20, HYPERVISOR-PLACE-1): the exit dispatch (CPUID, port I/O, EPT violations, HLT), guest memory, a port-I/O bus and a first-party 16550 UART, driven through a Vcpu trait so the same loop runs on the kernel VCPU object and on a scripted guest in host tests. no_std + alloc, forbid(unsafe_code), written from the Intel SDM and the 16550 datasheet (facts, not ported source)."
+
+[dependencies]
+hypervisor = { path = "../hypervisor" , package = "synthyrion_hypervisor"}
+
+[dev-dependencies]
+# host tests drive the VMM through the real kernel gate (the VMM itself never depends on the kernel crate)
+microkernel = { path = "../microkernel", features = ["host-emu"] , package = "synthyrion_microkernel"}
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+synthyrion_abi = { path = "../synthyrion_abi" }
+
+[features]
+plant_tsc_verdict_lenient = []
+plant_tsc_host_leak = []
+plant_bti_verdict_lenient = []

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_irq"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS interrupt-management LOGIC — ISR registry (vector -> handler id) + IRQ<->vector routing + softirq bottom-half FIFO (no_std, no alloc, safe Rust). APIC MMIO/EOI/timer + IDT load live in synthyrion_hal."
+
+[dependencies]
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_driver = { path = "../synthyrion_driver" }
+synthyrion_pci = { path = "../synthyrion_pci" }
+# tier-4: first-party exhaustive proofs of the IRQ mapping / ISR table / softirq ring.
+synthyrion_verify = { path = "../synthyrion_verify" }

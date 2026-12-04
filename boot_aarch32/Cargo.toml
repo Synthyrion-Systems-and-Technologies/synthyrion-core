@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "boot_aarch32"
+version = "0.0.1"
+edition = "2021"
+license-file = "../LICENSE"
+build = "../boot_aarch64/build.rs" # ONE stored copy of the scenario-generating script, shared with the AArch64 image (KERNEL-FIRST-2); it finds crates/microkernel/tests relative to the package it builds
+description = "SYNTHYRION OS AArch32 (ARMv7-A, LPAE) bring-up image (B18 / F25c, SEL4-SUPERSET-2): PL011 serial, exception vectors, the generic timer and a GICv2 timer interrupt, a 4 KiB-page LPAE MMU with W^X, user-mode tasks behind an SVC gate, and the microkernel's own scenarios, on QEMU virt (cortex-a15). Facts from the Arm Architecture Reference Manual ARMv7-A/R and the QEMU virt memory map, never ported source. VM evidence only: no AArch32 board is owned."
+
+# Standalone like boot_aarch64: its own workspace, its own target (armv7a-none-eabi, core and alloc built from the toolchain's rust-src, offline).
+[workspace]
+
+[[bin]]
+name = "boot_aarch32"
+path = "src/main.rs"
+
+[dependencies]
+synthyrion_crypto = { path = "../crates/synthyrion_crypto" }
+synthyrion_pmm = { path = "../crates/synthyrion_pmm" }
+synthyrion_a32 = { path = "../crates/synthyrion_a32" }
+synthyrion_fdt = { path = "../crates/synthyrion_fdt" }
+# HEAPROW-INBOX-1c (unit 4): `boot_reserve` = a boot task is born in a frame slot of the kernel boot-task reserve, never a heap row; every kernel this image builds names its measured reserve (`*_BOOT_TASKS`).
+microkernel = { path = "../crates/microkernel", features = ["vault-host", "host-emu", "boot_reserve"] , package = "synthyrion_microkernel"}
+synthyrion_abi = { path = "../crates/synthyrion_abi" }
+synthyrion_caps = { path = "../crates/synthyrion_caps" }
+synthyrion_capauth = { path = "../crates/synthyrion_capauth" }
+synthyrion_appreg = { path = "../crates/synthyrion_appreg" }
+synthyrion_sandbox = { path = "../crates/synthyrion_sandbox" }
+synthyrion_admit = { path = "../crates/synthyrion_admit", features = ["test_fixture"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+panic = "abort"
+codegen-units = 1
+
+[profile.dev]
+panic = "abort"
+# build-std compiles core and alloc under THIS profile; a dev build-std image keeps debug assertions on, which turns the census drop-premise off. Stated explicitly (this manifest is its own workspace root, so this is the profile that applies).
+debug-assertions = false
+
+[features]
+default = ["scenarios"]
+scenarios = []
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("plant_a32_fsr_wrong", "plant_a32_hsr_wrong", "plant_a32_hvc_echo_wrong", "plant_a32_vector_adjust", "plant_a32_xn_a64_rule", "plant_arena_too_small", "plant_asid_flush_each_switch", "plant_asid_no_flush", "plant_asid_reuse", "plant_boot_heap_born", "plant_ctx_no_restore", "plant_gate_no_cap", "plant_heap_born_late", "plant_hyp_core_skip", "plant_hyp_hvbar_unset", "plant_hyp_mode_wrong", "plant_hyp_no_twi", "plant_hyp_unknown_accepted", "plant_irq_dropped", "plant_live_kind", "plant_lock_noop", "plant_maint_no_dsb", "plant_no_eoi", "plant_no_seed", "plant_no_timer_irq", "plant_root_shared", "plant_sgi_wrong_target", "plant_user_boot_core_only", "plant_user_double_run", "plant_user_sees_kernel", "plant_wx"))'] }

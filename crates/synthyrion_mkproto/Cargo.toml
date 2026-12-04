@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_mkproto"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the MULTIKERNEL protocol's decision functions (L5 verified multikernel): the owner/epoch record word and its compare-and-set words, the per-node belief word, the one-writer ring's index and gap arithmetic, and the node-side decision for every protocol message (offer reply, accept check, refuse check, join check, offer gate). boot_uefi/src/mk.rs RUNS these functions and synthyrion_kmath::mkproof REFINES them against the exhaustive model synthyrion_mkmodel: one implementation, no copy. no_std, no unsafe, no dependencies."
+
+[dependencies]

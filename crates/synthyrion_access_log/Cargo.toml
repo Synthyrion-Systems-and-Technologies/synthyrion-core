@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_access_log"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS tamper-evident access ledger — hash-chained append-only record of every key release, with external anchoring so even wholesale rewriting is detectable (safe Rust)."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+# ML-DSA-87 (FIPS 204) — PQ signatures over the ledger head (unforgeable, not just tamper-evident).
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }
+
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+synthyrion_mldsa = { path = "../synthyrion_mldsa" }

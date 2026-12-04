@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# core is built from the rust-src component the offline toolchain ships (no rust-std for riscv64gc-unknown-none-elf is installed): run cargo with RUSTC_BOOTSTRAP=1 --offline.
+[build]
+target = "riscv64gc-unknown-none-elf"
+
+[unstable]
+build-std = ["core"]
+build-std-features = ["compiler-builtins-mem"]
+
+[target.riscv64gc-unknown-none-elf]
+# --emit-relocs keeps the relocation records in the ELF so mkpe.rs can prove none of them is an absolute address (the PE carries no fix-ups: the image runs wherever the firmware puts it).
+rustflags = [
+    "-C", "link-arg=-Tlink.ld",
+    "-C", "relocation-model=static",
+    "-C", "link-arg=--gc-sections",
+    "-C", "link-arg=--emit-relocs",
+]

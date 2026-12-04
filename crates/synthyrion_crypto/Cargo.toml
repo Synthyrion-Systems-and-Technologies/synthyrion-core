@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_crypto"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+# ── SUPERSEDED 2026-08-22 (Lane EX). THE LINE BELOW IS KEPT VERBATIM AND WAS FALSE FOR 34 DAYS ──
+#
+#   description = "SYNTHYRION OS crypto — first-party SHA-256 + HMAC-SHA256 (no_std, no unsafe), verified
+#                  against NIST/RFC vectors."
+#
+# It is kept, unedited, because deleting it would delete the finding. It was TRUE when written on
+# 2026-07-15 (`719b7ead`). It stopped being true on 2026-07-19, when `pub mod sha512` (`76cbab4b`)
+# and `pub mod x25519` (`7f402429`) landed, and again on 2026-07-23 when `pub mod ed25519` landed
+# (`ff48b4ac`).
+#
+# ⚠ THE CRATE'S OWN HEADER WAS CORRECTED ON 2026-07-30 (`c912e93b`) AND SAID SO IN AS MANY WORDS —
+# *"This doc used to say the crate was SHA-256 and HMAC-SHA256 only … both stopped being true and
+# the sentences stayed"* — and the IDENTICAL sentence three lines from here was not touched. It then
+# survived another 23 days. That is the third instance in four days of the same defect: `synthyrion_kex`
+# (corrected 2026-08-21) and `synthyrion_authkex` (corrected 2026-08-22) each published a false HYBRID
+# claim while their own module headers said the opposite. **A `description` is the line that
+# TRAVELS**: `cargo metadata`, `CRATE_ATLAS.md` and every crate listing quote it WITHOUT opening the
+# crate, so its readers are exactly the people who never see the header that contradicts it.
+#
+# This one is the worst of the three and the only one no over-claim scanner could find, because
+# nothing it NAMED was wrong. It was false by OMISSION: it published the tree's most-depended-on
+# crypto crate as a SHA-256 crate while that crate exports X25519 and Ed25519 — the two primitives
+# the 2026-08-18 post-quantum-only ruling is entirely about — and it advertised a SHA-256 floor for a
+# crate that has held SHA-512 since 2026-07-19, in a tree whose stated crypto floor is SHA-512.
+#
+# `synthyrion_suitectl mfclaim` now GATES on exactly this: a crate whose public API exports a CLASSICAL
+# primitive its description never names. Editing the sentence below without editing the crate is no
+# longer possible in the other direction either — denying a primitive the API exports is its own
+# blocking finding, so the cheapest way out of a `mfclaim` failure cannot be a lie.
+description = "SYNTHYRION OS crypto — the first-party primitive library: SHA-256, SHA-384, SHA-512 (FIPS 180-4), Keccak / SHA-3 / SHAKE / cSHAKE (FIPS 202), HMAC-SHA256 and HMAC-SHA512, ChaCha20 with a versioned encrypt-then-MAC AEAD (RFC 8439), and the Ed25519 curve's prime-order GROUP arithmetic (exported only as ed25519::group, for synthyrion_zk; the Ed25519 signature API is test-only and X25519 was retired to _archived_crates on 2026-09-16 under the no-classical-crypto floor) — the post-quantum pair lives in the sibling crates synthyrion_mldsa (FIPS 204) and synthyrion_mlkem (FIPS 203), which build on this crate's Keccak. no_std, no unsafe, no third-party crates, every primitive verified against the published vectors."
+
+[dependencies]
+synthyrion_kcrypto = { path = "../synthyrion_kcrypto" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_ratchet = { path = "../synthyrion_ratchet" }
+synthyrion_kex = { path = "../synthyrion_kex" }
+# The Keccak in this crate is what SP 800-185's KMAC is built on, and `tests/kmac_migration_target.rs`
+# asserts the fact the keyed half of the SHA-3 migration has to be designed around: an HMAC-SHA512 tag
+# and a KMAC256 tag are BOTH 64 bytes, so length identifies neither. That has to be asserted from the
+# crate that owns the other family, which makes this a dev-dependency rather than a dependency — no
+# production path in `synthyrion_crypto` calls KMAC, and none should until a site is deliberately migrated.
+synthyrion_kmac = { path = "../synthyrion_kmac" }

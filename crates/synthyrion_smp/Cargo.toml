@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_smp"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- x86 SMP bring-up LOGIC (B15): the ACPI MADT parser (which APIC IDs exist and are usable, hostile-table safe), the AP real-mode trampoline geometry and per-core stack carving, and the fair ticket lock the big-kernel-lock design is built on. no_std, no unsafe; the INIT-SIPI-SIPI, the trampoline copy and the lock's data cell live in boot_uefi/src/smp.rs."
+
+[features]
+# PROOF-ONLY plants (never shipped): each turns one test RED.
+plant_lock_noop = []
+plant_lockpath_never_busy = []
+plant_madt_trust_len = []
+plant_madt_ignore_enabled = []
+plant_stack_overlap = []
+plant_timeprot_ignore_cpuid = []
+plant_timeprot_noflush = []
+plant_timeprot_smt_blind = []
+plant_timeprot_colour_off = []
+plant_colour_overlap_allowed = []
+plant_timeprot_nol2sweep = []
+plant_timeprot_l2sweep_skipped = []
+plant_timeprot_prefetch_ignored = []
+plant_timeprot_tlb_skipped = []
+plant_llc_wrong_bits = []
+plant_timeprot_l2_threadcount = []
+plant_tpreport_padres_ignored = []
+plant_tpreport_llc_ignored = []
+plant_tpreport_nopin = []
+plant_timeprot_nopad = []
+plant_ticket_take_dup = []
+plant_ticket_ready_always = []
+plant_ticket_release_stall = []
+plant_ticket_release_skip = []
+plant_ticket_unlock_wrapper_stall = []
+plant_wait_yield_always = []
+plant_wait_yield_never = []
+plant_wait_hint_bumps_serving = []
+plant_pv_detect_any_hypervisor = []
+plant_shoot_no_post = []
+plant_shoot_no_local_flush = []
+plant_shoot_release_before_acks = []
+plant_shoot_free_before_acks = []
+plant_shoot_ack_before_flush = []
+plant_shoot_targets_empty = []
+plant_shoot_mask_enter_forgotten = []
+plant_shoot_mask_leave_unflushed = []
+plant_shoot_complete_early = []
+plant_shoot_spin_irq_off = []
+plant_smp_lowbits_index = []
+plant_vmentry_skip_l1d_flush = []
+plant_vmentry_skip_verw = []
+plant_vmentry_skip_smt_gate = []
+plant_vmentry_no_exit_barrier = []
+plant_vmentry_assume_not_vulnerable = []
+plant_vmentry_ignore_cpuid = []
+plant_spec2_skip_ibrs = []
+plant_spec2_skip_restore = []
+plant_spec2_skip_rsb = []
+plant_spec2_skip_ssbd = []
+plant_spec2_ssbd_wrong_bit = []
+plant_spec2_skip_bhi = []
+plant_spec2_force_eibrs = []
+
+[dependencies]
+
+[dev-dependencies]
+# TIME-PROT-1 (u3i): the pinned-line test replays a full T1B log through the real PinnedLog of the breadcrumb variable. Test-only.
+synthyrion_driver = { path = "../synthyrion_driver" }

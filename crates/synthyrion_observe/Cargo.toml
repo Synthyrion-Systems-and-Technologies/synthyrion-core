@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_observe"
+version = "0.0.1"
+edition = "2021"
+license-file.workspace = true
+description = "Dynamic observability -- runtime probe registry + running stats (kprobe-equivalent), analyzed by the in-kernel WASM VM. Pure no_std."
+
+[dependencies]
+# THE ORDERING AUTHORITY — validator plan stage 4. A detached probe used to record NOTHING, which made
+# reduced observability indistinguishable from a quiet machine. See `src/spine.rs`.
+synthyrion_seqspine = { path = "../synthyrion_seqspine" }
+
+# 3-tier collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }

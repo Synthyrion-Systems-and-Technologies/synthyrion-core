@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_kheal"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- self-healing kernel tables (L5-PREFREEZE-1, T2.11): error DETECTION and REPAIR for bit flips (cosmic ray, Rowhammer, bad RAM) in protected kernel state. A per-word CRC-32C check word (NOT cryptographic, never a tamper-proofing claim) bound to the word's place, one XOR parity word per table for repair of a single bad word, a budgeted scrubber cursor, a fault counter and log, and a fault-injection hook. no_std, forbid(unsafe_code), no dependencies, no allocation, every loop bounded by a stated constant."
+
+[dependencies]
+
+[features]
+# Test hook: flip chosen bits in guarded state. Never in a shipped kernel build.
+fault_injection = []
+# PROOF plants (never shipped): each turns the host tests RED.
+plant_no_check_on_read = []
+plant_scrub_skips_last_word = []
+plant_scrub_range_no_clamp = []
+plant_repair_wrong_value = []
+plant_set_skips_parity = []
+plant_check_ignores_place = []
+plant_view_parity_not_stored = []
+plant_scrub_budget_unclamped = []
+plant_keyscrub_revisits = []
+plant_reload_allocs = []
+
+[dev-dependencies]
+# The tests use the injection hook; this makes a plain `cargo test` enable it.
+synthyrion_kheal = { path = ".", features = ["fault_injection"] }
+synthyrion_testalloc = { path = "../synthyrion_testalloc" }

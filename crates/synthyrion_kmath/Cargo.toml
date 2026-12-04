@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_kmath"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — KERNEL-MATH-1: first-party machine checks of the frozen core's invariants (time partitioning, scheduler liveness, capability message flow), each driving the REAL microkernel / synthyrion_sched_rt / synthyrion_capauth functions over every state of a bounded domain. No third-party code; Kani/CBMC/TLA+ stay outside as second opinions on a copy."
+
+[dependencies]
+synthyrion_kcrypto = { path = "../synthyrion_kcrypto" }
+microkernel = { path = "../microkernel", features = ["host-emu", "compat_constant_secret", "file-host"] , package = "synthyrion_microkernel"}
+synthyrion_sched_rt = { path = "../synthyrion_sched_rt" }
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+synthyrion_abi = { path = "../synthyrion_abi" }
+# K21: the first-party model checker, run over the kernel's dependency-free decision functions (`mc`).
+synthyrion_prover = { path = "../synthyrion_prover", features = ["std"] }
+synthyrion_vcompile = { path = "../synthyrion_vcompile" }
+# PROOF-FIRSTPARTY: the unbounded proof mode (`ind`) bit-blasts to CNF and checks refutations with the first-party SAT core.
+synthyrion_vsat = { path = "../synthyrion_vsat", features = ["std"] }
+# C10 loops: the CFG type the cut is performed on (already in the prover's closure).
+synthyrion_vmir = { path = "../synthyrion_vmir" }
+# KERNEL-MATH-2 / C6 refinement (`sep`): real sandbox boxes to place tasks in, and a real volume for the
+# file-backed mapping domain. Both are already normal dependencies of `microkernel`, so no new edge in substance.
+synthyrion_sandbox = { path = "../synthyrion_sandbox" }
+synthyrion_fs = { path = "../synthyrion_fs" }
+# B0-4: the file calls (`attach_volume`, `grant_file`, ...) left `microkernel::Kernel`; they are `synthyrion_kfile::KernelFiles` now.
+synthyrion_kfile = { path = "../synthyrion_kfile" }
+# MULTIKERNEL proof (`mkproof`): the protocol MODEL the implementation is refined against.
+synthyrion_mkmodel = { path = "../synthyrion_mkmodel" }
+synthyrion_mkproto = { path = "../synthyrion_mkproto" }
+# F23 unit 1: the REAL ticket lock the big kernel lock is built on, driven by `smplock`.
+synthyrion_smp = { path = "../synthyrion_smp" }
+
+
+[dev-dependencies]
+# KANI-PARITY capability 6 (lane VALPARITY-15): the witness search in tests/common/witness.rs reads models from the solver.
+synthyrion_vsat = { path = "../synthyrion_vsat" }
+# PROOF-FIRSTPARTY: the conformance tests of `ind::models` drive the REAL allocator / paging / rights code.
+synthyrion_pmm = { path = "../synthyrion_pmm" }
+synthyrion_vmm = { path = "../synthyrion_vmm" }

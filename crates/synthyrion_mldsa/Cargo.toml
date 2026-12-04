@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_mldsa"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS — first-party ML-DSA-87 (FIPS 204, CNSA 2.0 Category 5) digital signatures. no_std, no unsafe, verified against NIST ACVP vectors."
+
+[dependencies]
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+
+# 3-tier connection/grouping collaborators.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_kex = { path = "../synthyrion_kex" }
+
+# VAULT-CAP-1 plants: each REMOVES one FIPS 204 Appendix C loop cap. The cap-hit tests in `tests/loop_caps.rs` must go RED for every one of them (run with `--features plant_...`).
+[features]
+plant_mldsa_no_sign_cap = []
+plant_mldsa_no_rejntt_cap = []
+plant_mldsa_no_rejbounded_cap = []
+plant_mldsa_no_ball_cap = []

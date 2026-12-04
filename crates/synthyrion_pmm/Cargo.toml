@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_pmm"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS physical frame allocator — bitmap-backed 4 KiB frame alloc/free/reserve/contiguous (first real MM piece, safe Rust)."
+
+[dependencies]
+
+# 3-tier collaborators (kernel-core primitives compose by value).
+[dev-dependencies]
+synthyrion_vmm = { path = "../synthyrion_vmm" }
+synthyrion_heap = { path = "../synthyrion_heap" }
+synthyrion_verify = { path = "../synthyrion_verify" }
+
+[features]
+plant_pmm_rows_understated = []

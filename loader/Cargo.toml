@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# SYNTHYRION OS UEFI boot app — the runnable artifact. UEFI hands us 64-bit long mode with paging set up, so this
+# boots directly under QEMU+OVMF (no 32→64 transition needed). Own workspace root so host `cargo test` never
+# touches it. Build:  cargo build --release --target x86_64-unknown-uefi
+[package]
+name = "synthyrion_boot_uefi"
+version = "0.0.1"
+edition = "2021"
+license-file = "../LICENSE"
+
+[workspace]
+
+[dependencies]
+synthyrion_hal = { path = "../crates/synthyrion_hal", default-features = false }
+# THE ARENA EXHAUSTION POLICY the desktop session runs on. It lived in `src/session.rs` and could
+# not be tested there: this is a `no_std` UEFI binary with its own `[workspace]` root, so a host
+# `cargo test` never compiles it, and every method read the `HEAP` static directly. `synthyrion_heap` is
+# already the tested brain for heap bookkeeping over integers, so the logic moved INTO it rather
+# than into a new crate or -- far worse -- into a tested copy beside the shipping one.
+synthyrion_heap = { path = "../crates/synthyrion_heap" }
+synthyrion_caps = { path = "../crates/synthyrion_caps" }
+synthyrion_abi = { path = "../crates/synthyrion_abi" }
+# HOSTEMU-RELEASE-1: NO `host-emu` here. The host emulation of object memory is for host tests and the non-release images: `platform` (the full loader and every scene image) turns it on through the `host_emu`
+# feature below; the lean RELEASE image (`release_lean`, no `platform`) links microkernel without it, so its kernels keep their object state in real frames or in a window, never in an emulation.
+# `proofs/release_lean_gate.py` fails the lean build if `cargo tree -e features` shows `microkernel feature "host-emu"`, and its selftest plants it (`release_plant_host_emu`).
+microkernel = { path = "../crates/microkernel", features = ["boot_reserve"] , package = "synthyrion_microkernel"}
+# DISPATCH-1 / F28a: the table-driven test of the kernel gate (feature `gate_table_scene` only)
+synthyrion_gatecases = { path = "../crates/synthyrion_gatecases", default-features = false }
+synthyrion_client = { path = "../crates/synthyrion_client" }
+# B13: the pure PCID / large-frame / cache-flush decisions the `pcid_scene` executes (host-tested in the crate, with their own plants).
+# The initial-boot admission decision. Zero dependencies of its own; it judges the readings
+# `efi_get_variable` takes and is the only interpreter of them in the tree.
+synthyrion_pci = { path = "../crates/synthyrion_pci" }
+# The first-party virtio 1.x MODERN transport + virtio-net (KERN-STEP-4 follow-on): the ring-3 driver whose device can sit behind VT-d.
+# F28d (feature `virtcon_scene`, and the default image's guest-link service via `platform`): the KERNEL-API-1 guest-link protocol served over the virtio-console driver, with the signed-COMMAND sink (`remotecmd`). OPTIONAL (RELEASE-LEAN-1): the lean loader links none of it.
+# F26b (feature `hv_scene`): the Hyper-V enlightenment interface a guest probes.
+# The router/server config model + trial-commit manager (NETWORK SoT build-order item 6); only in `netconf_proof` builds.
+# The router service + its configuration wiring (only in `router_svc` builds).
+# The management channel (NETWORK SoT gap 8 part 1); only in `mgmt_proof` builds.
+# MICROKERNEL-REAL-1: the pure descriptor-table types (Gdt/Idt/Tss) the domain host builds; already in the graph through synthyrion_hal.
+synthyrion_hal_arch = { path = "../crates/synthyrion_hal_arch" }
+# B11: the pure LAPIC / ICR / MSI-message encodings the shared lapic.rs and intr.rs use (host-tested in the crate).
+# the lean loader's per-boot scene secrets are HMAC-SHA-512 (core crate, already in the lean closure through synthyrion_capauth)
+synthyrion_kcrypto = { path = "../crates/synthyrion_kcrypto" }
+# The netboot admission decision + the pure A/B slot logic (`abslot`) the A/B loader and health mark run on.
+# The tamper-evident access ledger the keyvault enclave writes behind. Added 2026-08-31: the
+# `keyvault::*_logged` family and `synthyrion_access_log`'s head-signature and anchor were built, tested,
+# and called by NOTHING in any running image — `synthyrion_suitectl callers` scored `seal_logged`,
+# `seal_signing_logged` and the two `*_sequenced` wrappers DEAD, and `sign_head`,
+# `verify_signed_head`, `verify_anchor`, `accesses_to`, `encrypt_logged` and `public_key_logged`
+# TEST_ONLY. This binary is the one place in the tree that creates a vault and operates it on real
+# hardware, so it is where the ledger stops being a mechanism and starts being a record. Cycle-free:
+# `synthyrion_access_log`'s closure is synthyrion_crypto/synthyrion_mldsa, and it depends on nothing in this binary.
+synthyrion_font = { path = "../crates/synthyrion_font" }
+# THE FRAMEBUFFER APERTURE BOUND. `src/gfx.rs` has three functions that write into the GOP aperture
+# as `fb[y * stride + x]`, and exactly ONE of them checked that the mode the firmware reports can be
+# addressed inside the `fb_size` the firmware also reports -- in an inline expression that could not
+# be tested here (this is a no_std binary with its own `[workspace]` root, so a host `cargo test`
+# never compiles it) and that `blit_canvas` did not run at all. `synthyrion_raster` already owns the linear
+# row-major pixel buffer and the bounds arithmetic over it, is `forbid(unsafe_code)`, integer-only
+# and host-tested, so the predicate moved INTO it rather than into a new crate or a tested copy
+# beside the shipping one. Zero dependencies of its own, so nothing about the link graph changed.
+# The PS/2 mouse packet decoder. Added by the GUI-WIRE lane: the windowed desktop on the virtio-gpu
+# scanout is driven by real three-byte PS/2 packets through this decoder into the window manager's
+# press/motion/release, so what reaches the screen is the result of input ROUTING, not of a script
+# that assigned window coordinates. `synthyrion_desktop` already depends on it; this is a direct use.
+# The PS/2 keyboard scancode decoder. Added by the GUI-INPUT lane alongside the i8042: one 8042
+# output buffer carries BOTH devices and `i8042::poll` separates them by the AUX status bit, so a
+# keyboard byte read out of port 0x60 has somewhere real to go instead of being counted and dropped.
+# USB boot mouse/keyboard for the GOP desktop (`desktop_gop`): the protocol facts, the keyboard-to-PS/2 translation, and (by #[path], see `usbhost.rs`) the firmware kernel's own OHCI/EHCI drivers.
+# xhci.rs (shared by path) carries the USB network adapter half (xhci_net.rs) in the same module tree; the UEFI image links it but never starts it.
+# SYNTHYRIONFS under the desktop (lane FILESYSTEM): the virtio-blk protocol and the sector-device trait, only in `ui_demo` builds.
+# The virtio-gpu wire rectangle. `kernel::display::Display::present_on` takes an `synthyrion_gpu::Rect` and
+# `kernel::display` does not re-export it, so the damage rectangle handed to TRANSFER_TO_HOST_2D +
+# RESOURCE_FLUSH has to be built with the device's own type here.
+# The BCM5720 driver (lane DRV1, 644327cf0 + 14db8929b). OPTIONAL: compiled only by `hwrun_net`.
+# F20 (b): the Titan-layer IOMMU backend, driven through the kernel's IOSpace capability by `src/amdvi_cap_scene.rs` (feature `amdvi_cap`; QEMU `amd-iommu`, VM). Only `titan/` and this boot image may depend on it (`titan_holds_kiommu`).
+# the network scene's generator (:9999 challenge, TCP secret, DHCP xid): RDSEED/RDRAND + timing jitter, refusing without both
+# L5 verified multikernel: the protocol's decision functions, the SAME ones synthyrion_kmath::mkproof refines against the model (no_std).
+
+[profile.release]
+panic = "abort"
+opt-level = "z"
+lto = true
+
+[features]
+default = ["release_lean"]
+release_lean = []
+
+[[bin]]
+name = "synthyrion_loader"
+path = "src/lean.rs"

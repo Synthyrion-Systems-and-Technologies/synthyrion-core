@@ -1,4 +1,4 @@
-> Snapshot of the matching page on https://synthyrion.com (site build 20261104_release_011, release 0.1.1). The website is the current version; this copy is refreshed with each release.
+> Snapshot of the matching page on https://synthyrion.com (site build 20261104_release_011, release 0.1.1). This page predates release 1.0.0 (2026-12-04); where it differs from the website or the 1.0.0 package, the website and the package control.
 
 # Architecture 
 

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_abi"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS syscall ABI — the stable kernel/userspace boundary types (no_std, no unsafe)."
+
+[dependencies]
+synthyrion_caps = { path = "../synthyrion_caps" }
+# `SealedRequest` / `authorize_sealed` — the syscall gate that VERIFIES a capability before trusting its
+# rights field. `authorize` (bare `Cap`) is kept and re-documented as the containment predicate it is.
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+
+# 3-tier collaborators.
+[dev-dependencies]
+# KERNEL-MATH-1: the row for `authorize_sealed` (V-546) lives here, beside the gate it proves; the sweep that
+# drives it through the real Kernel is synthyrion_kmath::flow.
+synthyrion_kmath = { path = "../synthyrion_kmath" }
+synthyrion_admit = { path = "../synthyrion_admit", features = ["test_fixture"] }
+microkernel = { path = "../microkernel", features = ["host-emu"] , package = "synthyrion_microkernel"}
+# The forgery proofs mint caps under an ATTACKER-controlled authority and require a refusal.
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+# tier-4: first-party exhaustive proof of the syscall authority gate.
+synthyrion_verify = { path = "../synthyrion_verify" }
+synthyrion_appreg = { path = "../synthyrion_appreg" }

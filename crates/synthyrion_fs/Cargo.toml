@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+# SYNTHYRION OS — the SYNTHYRION-native filesystem: capability-addressed files over the copy-on-write block store. A file
+# is a Cap (synthyrion_caps) naming a CoW version; every open/read/write goes through the capability authority gate.
+[package]
+name = "synthyrion_fs"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION-native filesystem — capability-addressed files over the CoW store, snapshots (safe Rust)"
+
+[features]
+# Builds the host-side image tool `synthyrionfsctl` (needs std; the library itself stays no_std).
+host = []
+
+[[bin]]
+name = "synthyrionfsctl"
+path = "src/bin/synthyrionfsctl.rs"
+required-features = ["host"]
+
+[dependencies]
+synthyrion_cowstore = { path = "../synthyrion_cowstore" }
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+# SYNTHYRIONFS on-disk layer: the sector device trait and the SHA-512 floor.
+synthyrion_storage = { path = "../synthyrion_storage" }
+synthyrion_crypto = { path = "../synthyrion_crypto" }
+# synthyrionfsctl draws its per-run volume authority from the first-party hardware CSPRNG (never a compiled-in constant).
+synthyrion_csprng = { path = "../synthyrion_csprng" }
+
+# tier-4 proofs.
+[dev-dependencies]
+synthyrion_verify = { path = "../synthyrion_verify" }
+# The fixture generator (`synthyrion_rng::Lcg64`) the store tests used to copy; dev-only.
+synthyrion_rng = { path = "../synthyrion_rng" }
+synthyrion_caps = { path = "../synthyrion_caps" }

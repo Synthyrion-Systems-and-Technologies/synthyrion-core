@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_a32"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS AArch32 (ARMv7-A, LPAE) architecture ENCODINGS (B18 / F25c, SEL4-SUPERSET-2): CPSR modes, exception-vector facts and return adjustments, the LPAE fault-status decode, the PL1&0 long-descriptor attribute rules (XN applies at BOTH privilege levels, unlike the AArch64 EL1&0 UXN), TTBCR/MAIR0/SCTLR values and the SVC decode. Facts from the Arm Architecture Reference Manual ARMv7-A/R (DDI 0406C), never ported source. Safe, no_std; the long-descriptor builders are the shared format and come from synthyrion_a64; the coprocessor accesses live in the boot root."
+
+[dependencies]
+# The LPAE long-descriptor FORMAT is the same bit layout the Arm ARM defines for AArch64 stage 1 (table 0b11, block 0b01, page 0b11 at the last level, AttrIndx 4:2, AP 7:6, SH 9:8, AF 10, PXN 53, XN 54): one builder, not two.
+synthyrion_a64 = { path = "../synthyrion_a64" }
+
+[features]
+# PROOF ONLY (never shipped): kernel_attrs spells the AArch64 rule (XN set always), so a kernel text page is not executable; tests/attrs.rs must go RED.
+plant_a32_xn_a64_rule = []
+# PROOF ONLY: decode_fsr reports a write as a read; tests/fsr.rs must go RED.
+plant_a32_fsr_wrong = []
+# PROOF ONLY: lr_bias uses the data-abort adjustment for a prefetch abort; tests/vectors.rs must go RED.
+plant_a32_vector_adjust = []
+# PROOF ONLY: hsr_ec reads the exception class from the wrong bit; tests/hyp.rs must go RED.
+plant_a32_hsr_wrong = []
+# PROOF ONLY: the HVC echo returns its argument uncomplemented; tests/hyp.rs must go RED.
+plant_a32_hvc_echo_wrong = []
+# PROOF ONLY (F25c ASIDs U2): the ASID pool wraps without starting a new generation (a live task ASID is handed out twice); tests/asid.rs must go RED.
+plant_a32_asid_reuse = []
+# PROOF ONLY: no core is ever told to flush its TLB after a generation change; tests/asid.rs must go RED.
+plant_a32_asid_no_flush = []
+# PROOF ONLY (F25c maintenance sequences): the sequences are emitted without the DSB before the closing ISB; tests/maint.rs must go RED.
+plant_a32_maint_no_dsb = []

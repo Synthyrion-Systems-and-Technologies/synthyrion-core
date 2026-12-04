@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_gatecases"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS -- the TABLE-DRIVEN test of the kernel gate (DISPATCH-1, F28a): for EVERY row of the ABI definition (`synthyrion_abi::def::CALLS`) marked Wired, a fresh world, the refusals the row's own capability text implies (an empty slot, depth 0, a capability of the wrong kind, a capability that is not the schedule authority), each with the EXACT status the dispatcher must answer, and a success script. Shared by the host test and the ring-3 scene of the booted image, so both run the same cases. A Wired row without a success script FAILS, naming the row; a dropped selector FAILS, naming the row. no_std + alloc, forbid(unsafe_code)."
+
+[dependencies]
+# HOSTEMU-RELEASE-1: no `host-emu` here either; the host worlds (default-on `host_world`) turn it on, the release image takes this crate without them.
+microkernel = { path = "../microkernel" , package = "synthyrion_microkernel"}
+synthyrion_abi = { path = "../synthyrion_abi" }
+synthyrion_caps = { path = "../synthyrion_caps" }
+synthyrion_capauth = { path = "../synthyrion_capauth" }
+
+[features]
+# RELEASE-REALMEM-1: the HOST/MODEL worlds (`world`, `world_for`, `run_row_host`) build their kernel on the model arena (`Kernel::init_in`). They are default-on for the host tests and OFF for the release image
+# (`boot_uefi` takes this crate with `default-features = false`): the release path builds its world with `world_on` over a kernel the caller made over real memory, so no model-arena constructor is linked.
+default = ["host_world"]
+host_world = ["microkernel/host-emu", "vault_world"]
+# VAULT-SHIPPED-NONE-1: the world attaches the key-vault DOUBLE (and the root holds a grant over it) only when the kernel's vault seam is compiled (`microkernel/vault-host`). The host worlds turn it on; the release / lean gate scene does NOT, and
+# its `vault_op` rows then pin what a shipped image does: `Invalid` (VaultOp is not served), not a vault answer.
+vault_world = ["microkernel/vault-host"]
+# PROOF ONLY (never shipped): forwarded to the microkernel plants the table test must convict by row name.
+plant_gate_tcb_dropped = ["microkernel/plant_gate_tcb_dropped"]
+plant_gate_f8_dropped = ["microkernel/plant_gate_f8_dropped"]
+plant_gate_f8_lookup = ["microkernel/plant_gate_f8_lookup"]
+plant_gate_wrong_refusal = ["microkernel/plant_gate_wrong_refusal"]
+plant_gate_install_reserved = ["microkernel/plant_gate_install_reserved"]
+# RELEASE-SEAL-FINDING-1: the world is handed over with object creation OPEN (the shipped defect); `the_gate_table_world_is_booted_through_the_hand_off_and_sealed` must go RED.
+plant_world_unsealed = []

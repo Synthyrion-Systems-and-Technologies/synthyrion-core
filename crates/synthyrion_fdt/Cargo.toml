@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: LicenseRef-Synthyrion-Core-L5
+# Copyright 2026 Synthyrion Systems and Technologies
+[package]
+name = "synthyrion_fdt"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "SYNTHYRION OS Flattened Device Tree (DTB) reader: header, struct/strings blocks, memory and cpu discovery. Devicetree Specification v0.4 facts only; every offset bounds-checked, never panics on hostile input. Safe, no_std, no alloc, no dependencies."
+
+[dependencies]
